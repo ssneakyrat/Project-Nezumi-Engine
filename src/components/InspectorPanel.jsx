@@ -15,8 +15,6 @@ export default function InspectorPanel({ isOpen, onToggle }) {
     setScriptSource(entity?.script?.source || '');
   }, [entity?.script?.source, selectedEntityId]);
 
-  if (!isOpen) return null;
-
   const getMeshIcon = (meshType) => {
     if (meshType === 'Cube') return '📦';
     if (meshType === 'Terrain') return '🏔️';
@@ -84,7 +82,7 @@ export default function InspectorPanel({ isOpen, onToggle }) {
       icon="🛠️"
       isOpen={isOpen}
       onToggle={onToggle}
-      defaultPosition={{ x: window.innerWidth > 360 ? window.innerWidth - 350 : 20, y: 460 }} // Position below Info HUD
+      defaultPosition={{ x: window.innerWidth > 360 ? window.innerWidth - 350 : 20, y: 80 }} // Position at top right
       className="inspector-container"
     >
       <div className="inspector-body">

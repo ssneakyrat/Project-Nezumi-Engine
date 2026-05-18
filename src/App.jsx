@@ -13,7 +13,7 @@ import "./App.css";
 function App() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isDevConsoleOpen, setIsDevConsoleOpen] = useState(false);
-  const [isInfoHudOpen, setIsInfoHudOpen] = useState(true);
+  const [isInfoHudOpen, setIsInfoHudOpen] = useState(false);
   const [isSceneTreeOpen, setIsSceneTreeOpen] = useState(true);
   const [isInspectorOpen, setIsInspectorOpen] = useState(true);
 
@@ -153,10 +153,6 @@ function App() {
       <ToolDock
         isInfoHudOpen={isInfoHudOpen}
         onToggleInfoHud={() => setIsInfoHudOpen(prev => !prev)}
-        isDevConsoleOpen={isDevConsoleOpen}
-        onToggleDevConsole={() => setIsDevConsoleOpen(prev => !prev)}
-        isAboutOpen={isAboutOpen}
-        onToggleAbout={() => setIsAboutOpen(prev => !prev)}
         isSceneTreeOpen={isSceneTreeOpen}
         onToggleSceneTree={() => setIsSceneTreeOpen(prev => !prev)}
         isInspectorOpen={isInspectorOpen}

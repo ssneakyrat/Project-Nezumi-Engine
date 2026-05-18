@@ -4,10 +4,6 @@ import './ToolDock.css';
 export default function ToolDock({
   isInfoHudOpen,
   onToggleInfoHud,
-  isDevConsoleOpen,
-  onToggleDevConsole,
-  isAboutOpen,
-  onToggleAbout,
   isSceneTreeOpen,
   onToggleSceneTree,
   isInspectorOpen,
@@ -27,28 +23,6 @@ export default function ToolDock({
         >
           <span className="dock-btn-icon">📊</span>
           <span className="dock-btn-label">HUD</span>
-        </button>
-
-        {/* Dev Console Toggle */}
-        <button
-          className={`nezumi-dock-btn ${isDevConsoleOpen ? 'active' : ''}`}
-          onClick={onToggleDevConsole}
-          title={`${isDevConsoleOpen ? 'Close' : 'Open'} Developer Console (Ctrl+~)`}
-          type="button"
-        >
-          <span className="dock-btn-icon">🖥️</span>
-          <span className="dock-btn-label">Console</span>
-        </button>
-
-        {/* About Modal Toggle */}
-        <button
-          className={`nezumi-dock-btn ${isAboutOpen ? 'active' : ''}`}
-          onClick={onToggleAbout}
-          title={`${isAboutOpen ? 'Close' : 'Open'} About Nezumi Engine`}
-          type="button"
-        >
-          <span className="dock-btn-icon">ℹ️</span>
-          <span className="dock-btn-label">About</span>
         </button>
 
         <div className="nezumi-dock-separator"></div>
