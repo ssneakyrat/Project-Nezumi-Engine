@@ -11,8 +11,6 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
 
         let mut last_fps_time = Instant::now();
         let mut frame_count = 0;
-        let mut sim_rotation_x = 15.0f32;
-        let mut sim_rotation_y = 45.0f32;
         let mut total_sim_time = 0.0f32;
         let mut last_sim_time = Instant::now();
 
@@ -48,6 +46,30 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                 let state = guard.input_state;
                 let delta = guard.camera_delta;
                 guard.camera_delta = crate::engine_state::CameraDelta::default();
+
+                // Animate ECS entities
+                for entity in guard.world.entities.values_mut() {
+                    if let Some(anim) = &entity.animation {
+                        if !anim.is_paused {
+                            if let Some(tf) = &mut entity.transform {
+                                tf.rot[0] = (tf.rot[0] + anim.rot_speed[0] * dt) % 360.0;
+                                tf.rot[1] = (tf.rot[1] + anim.rot_speed[1] * dt) % 360.0;
+                                tf.rot[2] = (tf.rot[2] + anim.rot_speed[2] * dt) % 360.0;
+                            }
+                        }
+                    }
+
+                    if let Some(light) = &entity.point_light {
+                        if light.is_orbiting {
+                            if let Some(tf) = &mut entity.transform {
+                                tf.pos[0] = (total_sim_time * light.orbit_speed).cos() * 18.0;
+                                tf.pos[1] = 12.0;
+                                tf.pos[2] = (total_sim_time * light.orbit_speed).sin() * 18.0;
+                            }
+                        }
+                    }
+                }
+
                 (state, delta, state.target_fps_cap)
             };
 
@@ -58,10 +80,12 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
 
             camera.update(&input_state, &camera_delta, dt);
 
-            sim_rotation_y = (sim_rotation_y + 90.0 * dt) % 360.0;
-            sim_rotation_x = (sim_rotation_x + 45.0 * dt) % 360.0;
+            {
+                let guard = shared_state.lock().unwrap();
+                wgpu_state.update_scene(&camera, &guard.world);
+            }
 
-            wgpu_state.render(&camera, sim_rotation_x, sim_rotation_y, total_sim_time);
+            wgpu_state.render_scene();
 
             let render_latency = start_time.elapsed().as_secs_f64() * 1000.0;
 

@@ -1,10 +1,13 @@
 use std::borrow::Cow;
 use std::sync::Arc;
+use std::collections::HashMap;
 use crate::mesh::{Vertex, Uniforms, MeshInstance, CUBE_VERTICES, CUBE_INDICES, LIGHT_VERTICES, LIGHT_INDICES};
 use crate::texture::{get_terrain_texture_path, load_texture};
 use crate::shader::WGSL_SHADER;
 use crate::camera::Camera;
 use crate::terrain::TerrainMap;
+use crate::ecs::{SceneWorld, MeshType};
+use uuid::Uuid;
 
 pub struct WgpuState {
     surface: wgpu::Surface<'static>,
@@ -14,9 +17,10 @@ pub struct WgpuState {
     render_pipeline: wgpu::RenderPipeline,
     depth_texture: wgpu::Texture,
     present_modes: Vec<wgpu::PresentMode>,
-    terrain_mesh: MeshInstance,
-    cube_mesh: MeshInstance,
-    light_mesh: MeshInstance,
+    bind_group_layout: wgpu::BindGroupLayout,
+    terrain_vertices: Vec<Vertex>,
+    terrain_indices: Vec<u16>,
+    mesh_instances: HashMap<Uuid, MeshInstance>,
     texture_bind_group: wgpu::BindGroup,
 }
 
@@ -277,13 +281,6 @@ impl WgpuState {
         // Generate Terrain Mesh (50x50 grid, 0.6 scale)
         let terrain_map = TerrainMap::generate(50, 50, 0.6);
         let (terrain_vertices, terrain_indices) = terrain_map.generate_mesh();
-        let terrain_mesh = MeshInstance::new(&device, &bind_group_layout, &terrain_vertices, &terrain_indices, "Terrain");
-
-        // Generate Cube Mesh
-        let cube_mesh = MeshInstance::new(&device, &bind_group_layout, CUBE_VERTICES, CUBE_INDICES, "Cube");
-
-        // Generate Light Indicator Mesh
-        let light_mesh = MeshInstance::new(&device, &bind_group_layout, LIGHT_VERTICES, LIGHT_INDICES, "Light Indicator");
 
         Self {
             surface,
@@ -293,9 +290,10 @@ impl WgpuState {
             render_pipeline,
             depth_texture,
             present_modes: caps.present_modes,
-            terrain_mesh,
-            cube_mesh,
-            light_mesh,
+            bind_group_layout,
+            terrain_vertices,
+            terrain_indices,
+            mesh_instances: HashMap::new(),
             texture_bind_group,
         }
     }
@@ -324,70 +322,84 @@ impl WgpuState {
         }
     }
 
-    pub fn render(
+    pub fn update_scene(
         &mut self,
         camera: &Camera,
-        rotation_x: f32,
-        rotation_y: f32,
-        total_sim_time: f32,
+        world: &SceneWorld,
     ) {
         let aspect = self.config.width as f32 / self.config.height as f32;
         let view_proj = camera.get_view_proj_matrix(aspect);
 
-        // Orbiting light source simulation
-        let light_pos = glam::Vec3::new(
-            (total_sim_time * 0.4).cos() * 18.0,
-            12.0,
-            (total_sim_time * 0.4).sin() * 18.0,
-        );
+        // 1. Find primary light source
+        let mut light_pos = glam::Vec3::new(0.0, 12.0, 18.0);
+        let mut light_color = [1.0, 0.95, 0.85, 0.0];
+        for entity in world.entities.values() {
+            if let Some(light) = &entity.point_light {
+                if let Some(tf) = &entity.transform {
+                    light_pos = glam::Vec3::from_array(tf.pos);
+                    light_color = light.color;
+                    break;
+                }
+            }
+        }
         let light_dir = (-light_pos).normalize();
-        let light_color = [1.0, 0.95, 0.85, 0.0];
         let ambient_color = [0.15, 0.18, 0.25, 0.0];
 
-        // 1. Update Terrain Uniforms
-        let terrain_model = glam::Mat4::IDENTITY;
-        let terrain_mvp = view_proj * terrain_model;
-        let terrain_uniforms = Uniforms {
-            mvp: terrain_mvp.to_cols_array_2d(),
-            model: terrain_model.to_cols_array_2d(),
-            normal_matrix: terrain_model.inverse().transpose().to_cols_array_2d(),
-            light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
-            light_color,
-            ambient_color,
-            is_unlit: [0, 1, 0, 0], // is_unlit[1] = 1 enables texture splatting
-        };
-        self.queue.write_buffer(&self.terrain_mesh.uniform_buffer, 0, bytemuck::cast_slice(&[terrain_uniforms]));
+        // 2. Spawn missing MeshInstances & prune despawned
+        let mut to_spawn = Vec::new();
+        for (id, entity) in &world.entities {
+            if let Some(mr) = &entity.mesh_renderer {
+                if !self.mesh_instances.contains_key(id) {
+                    to_spawn.push((*id, mr.mesh_type));
+                }
+            }
+        }
+        for (id, mesh_type) in to_spawn {
+            let mesh_inst = match mesh_type {
+                MeshType::Cube => MeshInstance::new(&self.device, &self.bind_group_layout, CUBE_VERTICES, CUBE_INDICES, "Cube"),
+                MeshType::LightIndicator => MeshInstance::new(&self.device, &self.bind_group_layout, LIGHT_VERTICES, LIGHT_INDICES, "Light"),
+                MeshType::Terrain => MeshInstance::new(&self.device, &self.bind_group_layout, &self.terrain_vertices, &self.terrain_indices, "Terrain"),
+            };
+            self.mesh_instances.insert(id, mesh_inst);
+        }
+        self.mesh_instances.retain(|id, _| world.entities.contains_key(id));
 
-        // 2. Update Cube Uniforms (Floating above terrain at y=4.0)
-        let rot_x = glam::Mat4::from_rotation_x(rotation_x.to_radians());
-        let rot_y = glam::Mat4::from_rotation_y(rotation_y.to_radians());
-        let cube_model = glam::Mat4::from_translation(glam::Vec3::new(0.0, 4.0, 0.0)) * rot_x * rot_y;
-        let cube_mvp = view_proj * cube_model;
-        let cube_uniforms = Uniforms {
-            mvp: cube_mvp.to_cols_array_2d(),
-            model: cube_model.to_cols_array_2d(),
-            normal_matrix: cube_model.inverse().transpose().to_cols_array_2d(),
-            light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
-            light_color,
-            ambient_color,
-            is_unlit: [0; 4],
-        };
-        self.queue.write_buffer(&self.cube_mesh.uniform_buffer, 0, bytemuck::cast_slice(&[cube_uniforms]));
+        // 3. Update Uniform Buffers
+        for (id, entity) in &world.entities {
+            if let Some(mesh_inst) = self.mesh_instances.get(id) {
+                let tf = entity.transform.unwrap_or_default();
+                let mat = entity.material.unwrap_or_default();
+                let rot_x = glam::Mat4::from_rotation_x(tf.rot[0].to_radians());
+                let rot_y = glam::Mat4::from_rotation_y(tf.rot[1].to_radians());
+                let rot_z = glam::Mat4::from_rotation_z(tf.rot[2].to_radians());
+                let model = glam::Mat4::from_translation(glam::Vec3::from_array(tf.pos))
+                    * rot_x * rot_y * rot_z
+                    * glam::Mat4::from_scale(glam::Vec3::from_array(tf.scale));
+                let mvp = view_proj * model;
 
-        // 3. Update Light Indicator Uniforms
-        let light_model = glam::Mat4::from_translation(light_pos) * glam::Mat4::from_scale(glam::Vec3::splat(0.6));
-        let light_mvp = view_proj * light_model;
-        let light_uniforms = Uniforms {
-            mvp: light_mvp.to_cols_array_2d(),
-            model: light_model.to_cols_array_2d(),
-            normal_matrix: light_model.inverse().transpose().to_cols_array_2d(),
-            light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
-            light_color,
-            ambient_color,
-            is_unlit: [1, 0, 0, 0], // Glowing / unlit
-        };
-        self.queue.write_buffer(&self.light_mesh.uniform_buffer, 0, bytemuck::cast_slice(&[light_uniforms]));
+                let is_unlit = if mat.is_unlit {
+                    [1, 0, 0, 0]
+                } else if mat.texture_splatting {
+                    [0, 1, 0, 0]
+                } else {
+                    [0; 4]
+                };
 
+                let uniforms = Uniforms {
+                    mvp: mvp.to_cols_array_2d(),
+                    model: model.to_cols_array_2d(),
+                    normal_matrix: model.inverse().transpose().to_cols_array_2d(),
+                    light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
+                    light_color,
+                    ambient_color,
+                    is_unlit,
+                };
+                self.queue.write_buffer(&mesh_inst.uniform_buffer, 0, bytemuck::cast_slice(&[uniforms]));
+            }
+        }
+    }
+
+    pub fn render_scene(&mut self) {
         let output = match self.surface.get_current_texture() {
             Ok(texture) => texture,
             Err(wgpu::SurfaceError::Outdated) | Err(wgpu::SurfaceError::Lost) => {
@@ -436,27 +448,14 @@ impl WgpuState {
             });
 
             render_pass.set_pipeline(&self.render_pipeline);
-
-            // Set texture bind group at group 1 (shared by all meshes in this pipeline layout)
             render_pass.set_bind_group(1, &self.texture_bind_group, &[]);
 
-            // Draw Terrain
-            render_pass.set_bind_group(0, &self.terrain_mesh.bind_group, &[]);
-            render_pass.set_vertex_buffer(0, self.terrain_mesh.vertex_buffer.slice(..));
-            render_pass.set_index_buffer(self.terrain_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-            render_pass.draw_indexed(0..self.terrain_mesh.index_count, 0, 0..1);
-
-            // Draw Cube
-            render_pass.set_bind_group(0, &self.cube_mesh.bind_group, &[]);
-            render_pass.set_vertex_buffer(0, self.cube_mesh.vertex_buffer.slice(..));
-            render_pass.set_index_buffer(self.cube_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-            render_pass.draw_indexed(0..self.cube_mesh.index_count, 0, 0..1);
-
-            // Draw Light Indicator
-            render_pass.set_bind_group(0, &self.light_mesh.bind_group, &[]);
-            render_pass.set_vertex_buffer(0, self.light_mesh.vertex_buffer.slice(..));
-            render_pass.set_index_buffer(self.light_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-            render_pass.draw_indexed(0..self.light_mesh.index_count, 0, 0..1);
+            for mesh_inst in self.mesh_instances.values() {
+                render_pass.set_bind_group(0, &mesh_inst.bind_group, &[]);
+                render_pass.set_vertex_buffer(0, mesh_inst.vertex_buffer.slice(..));
+                render_pass.set_index_buffer(mesh_inst.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+                render_pass.draw_indexed(0..mesh_inst.index_count, 0, 0..1);
+            }
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));

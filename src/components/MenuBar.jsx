@@ -1,7 +1,17 @@
 import { useState, useEffect, useRef } from "react";
 import "./MenuBar.css";
 
-export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevConsole, isInfoHudOpen, onToggleInfoHud }) {
+export default function MenuBar({ 
+  onOpenAbout, 
+  isDevConsoleOpen, 
+  onToggleDevConsole, 
+  isInfoHudOpen, 
+  onToggleInfoHud,
+  isSceneTreeOpen,
+  onToggleSceneTree,
+  isInspectorOpen,
+  onToggleInspector
+}) {
   const [activeMenu, setActiveMenu] = useState(null);
   const menuBarRef = useRef(null);
 
@@ -39,6 +49,30 @@ export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevCons
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onToggleInfoHud]);
+
+  // Global keyboard shortcut for Scene Hierarchy (Ctrl+T)
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.ctrlKey && event.key.toLowerCase() === "t") {
+        event.preventDefault();
+        if (onToggleSceneTree) onToggleSceneTree();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onToggleSceneTree]);
+
+  // Global keyboard shortcut for Property Inspector (Ctrl+P)
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.ctrlKey && event.key.toLowerCase() === "p") {
+        event.preventDefault();
+        if (onToggleInspector) onToggleInspector();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onToggleInspector]);
 
   const handleMenuClick = (menuName) => {
     setActiveMenu(activeMenu === menuName ? null : menuName);
@@ -169,6 +203,14 @@ export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevCons
           View
           {activeMenu === "view" && (
             <div className="menu-dropdown">
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleSceneTree); }}>
+                <span>{isSceneTreeOpen ? "Disable Scene Hierarchy" : "Enable Scene Hierarchy"}</span>
+                <span className="menu-shortcut">Ctrl+T</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleInspector); }}>
+                <span>{isInspectorOpen ? "Disable Property Inspector" : "Enable Property Inspector"}</span>
+                <span className="menu-shortcut">Ctrl+P</span>
+              </div>
               <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleDevConsole); }}>
                 <span>{isDevConsoleOpen ? "Disable Developer Console" : "Enable Developer Console"}</span>
                 <span className="menu-shortcut">Ctrl+~</span>

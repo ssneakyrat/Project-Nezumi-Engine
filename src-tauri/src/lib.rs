@@ -1,4 +1,5 @@
 mod engine_state;
+pub mod ecs;
 pub mod mesh;
 pub mod texture;
 pub mod shader;
@@ -10,6 +11,8 @@ pub mod terrain;
 use std::sync::{Arc, Mutex};
 use engine_state::{EngineSharedState, EngineMetrics, EngineInputState};
 use engine_loop::start_engine_thread;
+use ecs::{SceneWorld, MeshType, Transform, Material, PointLight, Animation};
+use uuid::Uuid;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -74,6 +77,76 @@ fn get_engine_metrics(state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>) ->
     })
 }
 
+#[tauri::command]
+fn get_scene_world(state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>) -> Result<SceneWorld, String> {
+    let guard = state.lock().unwrap();
+    Ok(guard.world.clone())
+}
+
+#[tauri::command]
+fn update_component(
+    id: &str,
+    component: &str,
+    data: serde_json::Value,
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<(), String> {
+    let uuid = Uuid::parse_str(id).map_err(|e| e.to_string())?;
+    let mut guard = state.lock().unwrap();
+
+    if let Some(entity) = guard.world.entities.get_mut(&uuid) {
+        match component {
+            "transform" => {
+                if let Ok(val) = serde_json::from_value::<Transform>(data) {
+                    entity.transform = Some(val);
+                }
+            }
+            "material" => {
+                if let Ok(val) = serde_json::from_value::<Material>(data) {
+                    entity.material = Some(val);
+                }
+            }
+            "point_light" => {
+                if let Ok(val) = serde_json::from_value::<PointLight>(data) {
+                    entity.point_light = Some(val);
+                }
+            }
+            "animation" => {
+                if let Ok(val) = serde_json::from_value::<Animation>(data) {
+                    entity.animation = Some(val);
+                }
+            }
+            _ => return Err(format!("Unknown component: {}", component)),
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn spawn_entity(
+    name: &str,
+    mesh_type: &str,
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<String, String> {
+    let mt = match mesh_type {
+        "cube" => MeshType::Cube,
+        "light" => MeshType::LightIndicator,
+        _ => MeshType::Cube,
+    };
+    let mut guard = state.lock().unwrap();
+    let id = guard.world.spawn_entity(name.to_string(), mt);
+    Ok(id.to_string())
+}
+
+#[tauri::command]
+fn despawn_entity(
+    id: &str,
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<bool, String> {
+    let uuid = Uuid::parse_str(id).map_err(|e| e.to_string())?;
+    let mut guard = state.lock().unwrap();
+    Ok(guard.world.despawn_entity(uuid))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -91,7 +164,11 @@ pub fn run() {
             get_latest_frame,
             push_input_state,
             update_camera_delta,
-            get_engine_metrics
+            get_engine_metrics,
+            get_scene_world,
+            update_component,
+            spawn_entity,
+            despawn_entity
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

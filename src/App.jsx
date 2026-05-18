@@ -1,16 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { SceneProvider } from "./context/SceneProvider";
 import MenuBar from "./components/MenuBar";
 import AboutModal from "./components/AboutModal";
 import DevConsole from "./components/DevConsole";
 import InfoHUD from "./components/InfoHUD";
 import ToolDock from "./components/ToolDock";
+import SceneTreePanel from "./components/SceneTreePanel";
+import InspectorPanel from "./components/InspectorPanel";
 import "./App.css";
 
 function App() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isDevConsoleOpen, setIsDevConsoleOpen] = useState(false);
   const [isInfoHudOpen, setIsInfoHudOpen] = useState(true);
+  const [isSceneTreeOpen, setIsSceneTreeOpen] = useState(true);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
 
   const [targetFpsCap, setTargetFpsCap] = useState(120); // 120 FPS default
   const [vsync, setVsync] = useState(true); // VSync ON default
@@ -133,13 +138,17 @@ function App() {
   }, []);
 
   return (
-    <>
+    <SceneProvider>
       <MenuBar 
         onOpenAbout={() => setIsAboutOpen(true)} 
         isDevConsoleOpen={isDevConsoleOpen}
         onToggleDevConsole={() => setIsDevConsoleOpen(prev => !prev)}
         isInfoHudOpen={isInfoHudOpen}
         onToggleInfoHud={() => setIsInfoHudOpen(prev => !prev)}
+        isSceneTreeOpen={isSceneTreeOpen}
+        onToggleSceneTree={() => setIsSceneTreeOpen(prev => !prev)}
+        isInspectorOpen={isInspectorOpen}
+        onToggleInspector={() => setIsInspectorOpen(prev => !prev)}
       />
       <ToolDock
         isInfoHudOpen={isInfoHudOpen}
@@ -148,6 +157,10 @@ function App() {
         onToggleDevConsole={() => setIsDevConsoleOpen(prev => !prev)}
         isAboutOpen={isAboutOpen}
         onToggleAbout={() => setIsAboutOpen(prev => !prev)}
+        isSceneTreeOpen={isSceneTreeOpen}
+        onToggleSceneTree={() => setIsSceneTreeOpen(prev => !prev)}
+        isInspectorOpen={isInspectorOpen}
+        onToggleInspector={() => setIsInspectorOpen(prev => !prev)}
       />
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <DevConsole isOpen={isDevConsoleOpen} onClose={() => setIsDevConsoleOpen(false)} />
@@ -159,10 +172,12 @@ function App() {
         vsync={vsync}
         onVsyncChange={handleVsyncChange}
       />
+      <SceneTreePanel isOpen={isSceneTreeOpen} onToggle={() => setIsSceneTreeOpen(prev => !prev)} />
+      <InspectorPanel isOpen={isInspectorOpen} onToggle={() => setIsInspectorOpen(prev => !prev)} />
 
       <main className="app-container">
       </main>
-    </>
+    </SceneProvider>
   );
 }
 

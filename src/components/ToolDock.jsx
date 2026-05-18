@@ -7,7 +7,11 @@ export default function ToolDock({
   isDevConsoleOpen,
   onToggleDevConsole,
   isAboutOpen,
-  onToggleAbout
+  onToggleAbout,
+  isSceneTreeOpen,
+  onToggleSceneTree,
+  isInspectorOpen,
+  onToggleInspector
 }) {
   const { engineFps } = useEngineMetrics();
 
@@ -49,15 +53,29 @@ export default function ToolDock({
 
         <div className="nezumi-dock-separator"></div>
 
-        {/* Future Tool Slots (Disabled/Preview) */}
-        <button className="nezumi-dock-btn disabled" title="Scene Tree (Coming Soon)" type="button">
+        {/* Scene Tree Toggle */}
+        <button
+          className={`nezumi-dock-btn ${isSceneTreeOpen ? 'active' : ''}`}
+          onClick={onToggleSceneTree}
+          title={`${isSceneTreeOpen ? 'Close' : 'Open'} Scene Hierarchy (Ctrl+T)`}
+          type="button"
+        >
           <span className="dock-btn-icon">🌳</span>
           <span className="dock-btn-label">Scene</span>
         </button>
-        <button className="nezumi-dock-btn disabled" title="Property Inspector (Coming Soon)" type="button">
+
+        {/* Property Inspector Toggle */}
+        <button
+          className={`nezumi-dock-btn ${isInspectorOpen ? 'active' : ''}`}
+          onClick={onToggleInspector}
+          title={`${isInspectorOpen ? 'Close' : 'Open'} Property Inspector (Ctrl+P)`}
+          type="button"
+        >
           <span className="dock-btn-icon">🛠️</span>
           <span className="dock-btn-label">Inspector</span>
         </button>
+
+        {/* Asset Browser (Preview) */}
         <button className="nezumi-dock-btn disabled" title="Asset Browser (Coming Soon)" type="button">
           <span className="dock-btn-icon">📂</span>
           <span className="dock-btn-label">Assets</span>

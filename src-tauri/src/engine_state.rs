@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use crate::ecs::SceneWorld;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct EngineInputState {
@@ -52,6 +53,7 @@ pub struct EngineSharedState {
     pub camera_pos: [f32; 3],
     pub resolution: [u32; 2],
     pub is_running: bool,
+    pub world: SceneWorld,
 }
 
 impl EngineSharedState {
@@ -65,6 +67,7 @@ impl EngineSharedState {
             camera_pos: [0.0, 0.0, 3.5],
             resolution: [1280, 720],
             is_running: true,
+            world: SceneWorld::new(),
         }
     }
 }
