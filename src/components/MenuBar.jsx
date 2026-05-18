@@ -1,0 +1,182 @@
+import { useState, useEffect, useRef } from "react";
+import "./MenuBar.css";
+
+export default function MenuBar({ onOpenAbout }) {
+  const [activeMenu, setActiveMenu] = useState(null);
+  const menuBarRef = useRef(null);
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (menuBarRef.current && !menuBarRef.current.contains(event.target)) {
+        setActiveMenu(null);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleMenuClick = (menuName) => {
+    setActiveMenu(activeMenu === menuName ? null : menuName);
+  };
+
+  const handleMenuHover = (menuName) => {
+    if (activeMenu !== null && activeMenu !== menuName) {
+      setActiveMenu(menuName);
+    }
+  };
+
+  const handleItemClick = (action) => {
+    setActiveMenu(null);
+    if (action) action();
+  };
+
+  // Robust Tauri v2 Window Handlers with Web Fallbacks
+  const handleExit = async () => {
+    try {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await getCurrentWindow().close();
+    } catch (e) {
+      console.warn("Tauri window API not available, fallback to window.close", e);
+      window.close();
+    }
+  };
+
+  const handleToggleFullscreen = async () => {
+    try {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await getCurrentWindow().toggleMaximize();
+    } catch (e) {
+      console.warn("Tauri window API not available, fallback to web fullscreen", e);
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch((err) => console.error(err));
+      } else {
+        document.exitFullscreen().catch((err) => console.error(err));
+      }
+    }
+  };
+
+  const handleReload = () => {
+    window.location.reload();
+  };
+
+  const mockAction = (actionName) => {
+    alert(`[Mock Action] ${actionName} triggered.`);
+  };
+
+  return (
+    <div className="menu-bar-container" ref={menuBarRef}>
+      <div className="menu-bar-items">
+        {/* FILE MENU */}
+        <div 
+          className={`menu-bar-item ${activeMenu === "file" ? "active" : ""}`}
+          onClick={() => handleMenuClick("file")}
+          onMouseEnter={() => handleMenuHover("file")}
+        >
+          File
+          {activeMenu === "file" && (
+            <div className="menu-dropdown">
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("New Project")); }}>
+                <span>New Project</span>
+                <span className="menu-shortcut">Ctrl+N</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Open Project")); }}>
+                <span>Open Project...</span>
+                <span className="menu-shortcut">Ctrl+O</span>
+              </div>
+              <div className="menu-separator"></div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Save")); }}>
+                <span>Save</span>
+                <span className="menu-shortcut">Ctrl+S</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Save As")); }}>
+                <span>Save As...</span>
+                <span className="menu-shortcut">Ctrl+Shift+S</span>
+              </div>
+              <div className="menu-separator"></div>
+              <div className="menu-dropdown-item danger" onClick={(e) => { e.stopPropagation(); handleItemClick(handleExit); }}>
+                <span>Exit</span>
+                <span className="menu-shortcut">Alt+F4</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* EDIT MENU */}
+        <div 
+          className={`menu-bar-item ${activeMenu === "edit" ? "active" : ""}`}
+          onClick={() => handleMenuClick("edit")}
+          onMouseEnter={() => handleMenuHover("edit")}
+        >
+          Edit
+          {activeMenu === "edit" && (
+            <div className="menu-dropdown">
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Undo")); }}>
+                <span>Undo</span>
+                <span className="menu-shortcut">Ctrl+Z</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Redo")); }}>
+                <span>Redo</span>
+                <span className="menu-shortcut">Ctrl+Y</span>
+              </div>
+              <div className="menu-separator"></div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Cut")); }}>
+                <span>Cut</span>
+                <span className="menu-shortcut">Ctrl+X</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Copy")); }}>
+                <span>Copy</span>
+                <span className="menu-shortcut">Ctrl+C</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Paste")); }}>
+                <span>Paste</span>
+                <span className="menu-shortcut">Ctrl+V</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* VIEW MENU */}
+        <div 
+          className={`menu-bar-item ${activeMenu === "view" ? "active" : ""}`}
+          onClick={() => handleMenuClick("view")}
+          onMouseEnter={() => handleMenuHover("view")}
+        >
+          View
+          {activeMenu === "view" && (
+            <div className="menu-dropdown">
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(handleToggleFullscreen); }}>
+                <span>Toggle Fullscreen</span>
+                <span className="menu-shortcut">F11</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(handleReload); }}>
+                <span>Reload Window</span>
+                <span className="menu-shortcut">Ctrl+R</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ABOUT MENU */}
+        <div 
+          className={`menu-bar-item ${activeMenu === "about" ? "active" : ""}`}
+          onClick={() => handleMenuClick("about")}
+          onMouseEnter={() => handleMenuHover("about")}
+        >
+          About
+          {activeMenu === "about" && (
+            <div className="menu-dropdown">
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onOpenAbout); }}>
+                <span>About Nezumi Engine</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="menu-bar-status">
+        <span>Nezumi Engine v0.1.0</span>
+      </div>
+    </div>
+  );
+}
