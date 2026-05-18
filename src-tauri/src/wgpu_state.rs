@@ -95,6 +95,7 @@ pub struct WgpuState {
     uniform_buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     depth_texture: wgpu::Texture,
+    present_modes: Vec<wgpu::PresentMode>,
 }
 
 impl WgpuState {
@@ -124,17 +125,11 @@ impl WgpuState {
         ))
         .expect("Failed to create wgpu device");
 
-        let width = 800;
-        let height = 600;
+        let width = 1280;
+        let height = 720;
 
         let caps = surface.get_capabilities(&adapter);
-        let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Immediate) {
-            wgpu::PresentMode::Immediate
-        } else if caps.present_modes.contains(&wgpu::PresentMode::AutoNoVsync) {
-            wgpu::PresentMode::AutoNoVsync
-        } else {
-            wgpu::PresentMode::Fifo
-        };
+        let present_mode = wgpu::PresentMode::Fifo; // VSync ON by default
 
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
@@ -272,6 +267,7 @@ impl WgpuState {
             uniform_buffer,
             bind_group,
             depth_texture,
+            present_modes: caps.present_modes,
         }
     }
 
@@ -376,6 +372,23 @@ impl WgpuState {
         self.queue.submit(std::iter::once(encoder.finish()));
         output.present();
     }
+
+    pub fn set_vsync(&mut self, vsync: bool) {
+        let new_mode = if vsync {
+            wgpu::PresentMode::Fifo
+        } else if self.present_modes.contains(&wgpu::PresentMode::Immediate) {
+            wgpu::PresentMode::Immediate
+        } else if self.present_modes.contains(&wgpu::PresentMode::AutoNoVsync) {
+            wgpu::PresentMode::AutoNoVsync
+        } else {
+            wgpu::PresentMode::Fifo
+        };
+
+        if self.config.present_mode != new_mode {
+            self.config.present_mode = new_mode;
+            self.surface.configure(&self.device, &self.config);
+        }
+    }
 }
 
 pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: Arc<tauri::WebviewWindow>) {
@@ -387,12 +400,14 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
         let mut sim_rotation_y = 45.0f32;
         let mut last_sim_time = Instant::now();
 
+        let mut current_vsync = true; // VSync ON by default
+
         let mut camera_pos = glam::Vec3::new(0.0, 0.0, 3.5);
         let mut camera_yaw = -90.0f32.to_radians(); // looking along -Z
         let mut camera_pitch = 0.0f32.to_radians();
 
-        let mut current_width = 800;
-        let mut current_height = 600;
+        let mut current_width = 1280;
+        let mut current_height = 720;
         if let Ok(size) = window.inner_size() {
             current_width = size.width;
             current_height = size.height;
@@ -423,6 +438,11 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                 guard.camera_delta = crate::engine_state::CameraDelta::default();
                 (state, delta, state.target_fps_cap)
             };
+
+            if input_state.vsync != current_vsync {
+                current_vsync = input_state.vsync;
+                wgpu_state.set_vsync(current_vsync);
+            }
 
             // 1. Process rotation (Hold Left Click)
             if input_state.mouse_left {

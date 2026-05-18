@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import './InfoHUD.css';
 
-export default function InfoHUD({ isOpen, onToggle }) {
+export default function InfoHUD({ isOpen, onToggle, targetFpsCap = 120, onFpsCapChange, vsync = true, onVsyncChange }) {
   const [engineFps, setEngineFps] = useState(0);
   const [engineLatency, setEngineLatency] = useState(0);
-  const [resolution, setResolution] = useState([800, 600]);
+  const [resolution, setResolution] = useState([1280, 720]);
   const [cameraPos, setCameraPos] = useState([0.0, 0.0, 3.5]);
   const [dockPosition, setDockPosition] = useState('top-right'); // 'top-right', 'top-left', 'bottom-right', 'bottom-left'
 
@@ -83,6 +83,40 @@ export default function InfoHUD({ isOpen, onToggle }) {
         <div className="metric-row">
           <span className="metric-label">Viewport Resolution</span>
           <span className="metric-value">{resolution[0]} × {resolution[1]} px</span>
+        </div>
+
+        <div className="perf-section">
+          <div className="perf-header">
+            <span className="perf-title">Display & Performance</span>
+          </div>
+
+          <div className="metric-row">
+            <span className="metric-label">Vertical Sync (VSync)</span>
+            <div 
+              className={`vsync-switch ${vsync ? 'active' : ''}`} 
+              onClick={() => onVsyncChange && onVsyncChange(!vsync)}
+              title={vsync ? "VSync Enabled (Locks to Refresh Rate)" : "VSync Disabled (Immediate Presentation)"}
+            >
+              <div className="vsync-thumb"></div>
+              <span className="vsync-label">{vsync ? 'ON' : 'OFF'}</span>
+            </div>
+          </div>
+
+          <div className="metric-row fps-cap-row">
+            <span className="metric-label">Target FPS Limit</span>
+            <div className="fps-preset-group">
+              {[0, 30, 60, 120, 144, 240].map((cap) => (
+                <button
+                  key={cap}
+                  className={`fps-btn ${targetFpsCap === cap ? 'active' : ''}`}
+                  onClick={() => onFpsCapChange && onFpsCapChange(cap)}
+                  title={cap === 0 ? "Uncapped FPS" : `Cap at ${cap} FPS`}
+                >
+                  {cap === 0 ? 'MAX' : cap}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="metric-row camera-row">

@@ -11,8 +11,12 @@ function App() {
   const [isDevConsoleOpen, setIsDevConsoleOpen] = useState(false);
   const [isInfoHudOpen, setIsInfoHudOpen] = useState(true);
 
+  const [targetFpsCap, setTargetFpsCap] = useState(120); // 120 FPS default
+  const [vsync, setVsync] = useState(true); // VSync ON default
+
   const keysPressed = useRef({ w: false, s: false, a: false, d: false });
   const mouseButtons = useRef({ left: false, middle: false });
+  const perfSettings = useRef({ targetFpsCap: 120, vsync: true });
 
   const syncInputState = () => {
     invoke('push_input_state', {
@@ -22,8 +26,21 @@ function App() {
       keyD: keysPressed.current.d,
       mouseLeft: mouseButtons.current.left,
       mouseMiddle: mouseButtons.current.middle,
-      targetFpsCap: 0
+      targetFpsCap: perfSettings.current.targetFpsCap,
+      vsync: perfSettings.current.vsync
     }).catch(err => console.error("Failed to push input state:", err));
+  };
+
+  const handleFpsCapChange = (newCap) => {
+    setTargetFpsCap(newCap);
+    perfSettings.current.targetFpsCap = newCap;
+    syncInputState();
+  };
+
+  const handleVsyncChange = (newVsync) => {
+    setVsync(newVsync);
+    perfSettings.current.vsync = newVsync;
+    syncInputState();
   };
 
   useEffect(() => {
@@ -125,7 +142,14 @@ function App() {
       />
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <DevConsole isOpen={isDevConsoleOpen} onClose={() => setIsDevConsoleOpen(false)} />
-      <InfoHUD isOpen={isInfoHudOpen} onToggle={() => setIsInfoHudOpen(prev => !prev)} />
+      <InfoHUD 
+        isOpen={isInfoHudOpen} 
+        onToggle={() => setIsInfoHudOpen(prev => !prev)} 
+        targetFpsCap={targetFpsCap}
+        onFpsCapChange={handleFpsCapChange}
+        vsync={vsync}
+        onVsyncChange={handleVsyncChange}
+      />
 
       <main className="app-container">
         {/* Background glowing decorative orbs */}

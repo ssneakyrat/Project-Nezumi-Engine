@@ -9,6 +9,7 @@ pub struct EngineInputState {
     pub mouse_left: bool,
     pub mouse_middle: bool,
     pub target_fps_cap: u32, // 0 means uncapped
+    pub vsync: bool,
 }
 
 impl Default for EngineInputState {
@@ -20,7 +21,8 @@ impl Default for EngineInputState {
             key_d: false,
             mouse_left: false,
             mouse_middle: false,
-            target_fps_cap: 0, // uncapped by default
+            target_fps_cap: 120, // 120 FPS by default
+            vsync: true, // VSync ON by default
         }
     }
 }
@@ -61,7 +63,7 @@ impl EngineSharedState {
             input_state: EngineInputState::default(),
             camera_delta: CameraDelta::default(),
             camera_pos: [0.0, 0.0, 3.5],
-            resolution: [800, 600],
+            resolution: [1280, 720],
             is_running: true,
         }
     }

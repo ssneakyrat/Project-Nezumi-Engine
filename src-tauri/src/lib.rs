@@ -25,6 +25,7 @@ fn push_input_state(
     mouse_left: bool,
     mouse_middle: bool,
     target_fps_cap: u32,
+    vsync: bool,
     state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
 ) -> Result<(), String> {
     let mut guard = state.lock().unwrap();
@@ -36,6 +37,7 @@ fn push_input_state(
         mouse_left,
         mouse_middle,
         target_fps_cap,
+        vsync,
     };
     Ok(())
 }
