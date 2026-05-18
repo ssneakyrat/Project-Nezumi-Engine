@@ -3,16 +3,18 @@ use std::borrow::Cow;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use crate::engine_state::EngineSharedState;
+use crate::terrain::TerrainMap;
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
-struct Vertex {
-    position: [f32; 3],
-    color: [f32; 3],
+pub struct Vertex {
+    pub position: [f32; 3],
+    pub color: [f32; 3],
+    pub normal: [f32; 3],
 }
 
 impl Vertex {
-    fn desc() -> wgpu::VertexBufferLayout<'static> {
+    pub fn desc() -> wgpu::VertexBufferLayout<'static> {
         wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<Vertex>() as wgpu::BufferAddress,
             step_mode: wgpu::VertexStepMode::Vertex,
@@ -27,34 +29,102 @@ impl Vertex {
                     shader_location: 1,
                     format: wgpu::VertexFormat::Float32x3,
                 },
+                wgpu::VertexAttribute {
+                    offset: (std::mem::size_of::<[f32; 3]>() * 2) as wgpu::BufferAddress,
+                    shader_location: 2,
+                    format: wgpu::VertexFormat::Float32x3,
+                },
             ],
         }
     }
 }
 
-const VERTICES: &[Vertex] = &[
-    Vertex { position: [-1.0, -1.0,  1.0], color: [0.1, 0.2, 0.9] }, // Blue
-    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.9, 0.2, 0.1] }, // Red
-    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.9, 0.9, 0.1] }, // Yellow
-    Vertex { position: [-1.0,  1.0,  1.0], color: [0.1, 0.9, 0.2] }, // Green
-    Vertex { position: [-1.0, -1.0, -1.0], color: [0.6, 0.1, 0.9] }, // Purple
-    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.9, 0.1, 0.6] }, // Pink
-    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.1, 0.9, 0.9] }, // Cyan
-    Vertex { position: [-1.0,  1.0, -1.0], color: [1.0, 1.0, 1.0] }, // White
+#[repr(C)]
+#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+struct Uniforms {
+    mvp: [[f32; 4]; 4],
+    model: [[f32; 4]; 4],
+    normal_matrix: [[f32; 4]; 4],
+    light_dir: [f32; 4],
+    light_color: [f32; 4],
+    ambient_color: [f32; 4],
+    is_unlit: [u32; 4],
+}
+
+const CUBE_VERTICES: &[Vertex] = &[
+    // Front face (normal 0, 0, 1), Blue
+    Vertex { position: [-1.0, -1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
+    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
+    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
+    Vertex { position: [-1.0,  1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
+    // Back face (normal 0, 0, -1), Red
+    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
+    Vertex { position: [-1.0, -1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
+    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
+    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
+    // Top face (normal 0, 1, 0), Yellow
+    Vertex { position: [-1.0,  1.0,  1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
+    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
+    // Bottom face (normal 0, -1, 0), Green
+    Vertex { position: [-1.0, -1.0, -1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
+    Vertex { position: [-1.0, -1.0,  1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
+    // Right face (normal 1, 0, 0), Purple
+    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
+    // Left face (normal -1, 0, 0), Pink
+    Vertex { position: [-1.0, -1.0, -1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
+    Vertex { position: [-1.0, -1.0,  1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
+    Vertex { position: [-1.0,  1.0,  1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
+    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
 ];
 
-const INDICES: &[u16] = &[
-    0, 1, 2, 2, 3, 0, // Front
-    1, 5, 6, 6, 2, 1, // Right
-    7, 6, 5, 5, 4, 7, // Back
-    4, 0, 3, 3, 7, 4, // Left
-    3, 2, 6, 6, 7, 3, // Top
-    4, 5, 1, 1, 0, 4, // Bottom
+const CUBE_INDICES: &[u16] = &[
+    0, 1, 2, 2, 3, 0,       // Front
+    4, 5, 6, 6, 7, 4,       // Back
+    8, 9, 10, 10, 11, 8,    // Top
+    12, 13, 14, 14, 15, 12, // Bottom
+    16, 17, 18, 18, 19, 16, // Right
+    20, 21, 22, 22, 23, 20, // Left
+];
+
+const LIGHT_VERTICES: &[Vertex] = &[
+    // Top vertex (0, 1, 0)
+    Vertex { position: [ 0.0,  0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  1.0,  0.0] },
+    // Bottom vertex (0, -1, 0)
+    Vertex { position: [ 0.0, -0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0, -1.0,  0.0] },
+    // Middle 4 vertices
+    Vertex { position: [-0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0,  1.0] },
+    Vertex { position: [ 0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0,  1.0] },
+    Vertex { position: [ 0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0, -1.0] },
+    Vertex { position: [-0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0, -1.0] },
+];
+
+const LIGHT_INDICES: &[u16] = &[
+    0, 2, 3,
+    0, 3, 4,
+    0, 4, 5,
+    0, 5, 2,
+    1, 3, 2,
+    1, 4, 3,
+    1, 5, 4,
+    1, 2, 5,
 ];
 
 const WGSL_SHADER: &str = r#"
 struct Uniforms {
     mvp: mat4x4<f32>,
+    model: mat4x4<f32>,
+    normal_matrix: mat4x4<f32>,
+    light_dir: vec4<f32>,
+    light_color: vec4<f32>,
+    ambient_color: vec4<f32>,
+    is_unlit: vec4<u32>,
 };
 
 @group(0) @binding(0)
@@ -63,11 +133,13 @@ var<uniform> uniforms: Uniforms;
 struct VertexInput {
     @location(0) position: vec3<f32>,
     @location(1) color: vec3<f32>,
+    @location(2) normal: vec3<f32>,
 };
 
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
     @location(0) color: vec3<f32>,
+    @location(1) world_normal: vec3<f32>,
 };
 
 @vertex
@@ -75,14 +147,91 @@ fn vs_main(model: VertexInput) -> VertexOutput {
     var out: VertexOutput;
     out.clip_position = uniforms.mvp * vec4<f32>(model.position, 1.0);
     out.color = model.color;
+    let world_norm = (uniforms.normal_matrix * vec4<f32>(model.normal, 0.0)).xyz;
+    out.world_normal = normalize(world_norm);
     return out;
 }
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    return vec4<f32>(in.color, 1.0);
+    if (uniforms.is_unlit.x != 0u) {
+        return vec4<f32>(in.color, 1.0);
+    }
+
+    let norm = normalize(in.world_normal);
+    let light_dir = normalize(uniforms.light_dir.xyz);
+    
+    // Diffuse lighting (Lambertian)
+    let diff = max(dot(norm, light_dir), 0.0);
+    let diffuse = diff * uniforms.light_color.xyz;
+    
+    let result = (uniforms.ambient_color.xyz + diffuse) * in.color;
+    return vec4<f32>(result, 1.0);
 }
 "#;
+
+struct MeshInstance {
+    vertex_buffer: wgpu::Buffer,
+    index_buffer: wgpu::Buffer,
+    index_count: u32,
+    uniform_buffer: wgpu::Buffer,
+    bind_group: wgpu::BindGroup,
+}
+
+impl MeshInstance {
+    fn new(
+        device: &wgpu::Device,
+        bind_group_layout: &wgpu::BindGroupLayout,
+        vertices: &[Vertex],
+        indices: &[u16],
+        label: &str,
+    ) -> Self {
+        let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some(&format!("{} Vertex Buffer", label)),
+            contents: bytemuck::cast_slice(vertices),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
+
+        let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some(&format!("{} Index Buffer", label)),
+            contents: bytemuck::cast_slice(indices),
+            usage: wgpu::BufferUsages::INDEX,
+        });
+
+        let initial_uniforms = Uniforms {
+            mvp: glam::Mat4::IDENTITY.to_cols_array_2d(),
+            model: glam::Mat4::IDENTITY.to_cols_array_2d(),
+            normal_matrix: glam::Mat4::IDENTITY.to_cols_array_2d(),
+            light_dir: [0.0, 1.0, 0.0, 0.0],
+            light_color: [1.0, 1.0, 1.0, 0.0],
+            ambient_color: [0.2, 0.2, 0.2, 0.0],
+            is_unlit: [0; 4],
+        };
+
+        let uniform_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some(&format!("{} Uniform Buffer", label)),
+            contents: bytemuck::cast_slice(&[initial_uniforms]),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: bind_group_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniform_buffer.as_entire_binding(),
+            }],
+            label: Some(&format!("{} Bind Group", label)),
+        });
+
+        Self {
+            vertex_buffer,
+            index_buffer,
+            index_count: indices.len() as u32,
+            uniform_buffer,
+            bind_group,
+        }
+    }
+}
 
 pub struct WgpuState {
     surface: wgpu::Surface<'static>,
@@ -90,12 +239,11 @@ pub struct WgpuState {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     render_pipeline: wgpu::RenderPipeline,
-    vertex_buffer: wgpu::Buffer,
-    index_buffer: wgpu::Buffer,
-    uniform_buffer: wgpu::Buffer,
-    bind_group: wgpu::BindGroup,
     depth_texture: wgpu::Texture,
     present_modes: Vec<wgpu::PresentMode>,
+    terrain_mesh: MeshInstance,
+    cube_mesh: MeshInstance,
+    light_mesh: MeshInstance,
 }
 
 impl WgpuState {
@@ -164,29 +312,10 @@ impl WgpuState {
             source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(WGSL_SHADER)),
         });
 
-        let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Vertex Buffer"),
-            contents: bytemuck::cast_slice(VERTICES),
-            usage: wgpu::BufferUsages::VERTEX,
-        });
-
-        let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Index Buffer"),
-            contents: bytemuck::cast_slice(INDICES),
-            usage: wgpu::BufferUsages::INDEX,
-        });
-
-        let initial_mvp = glam::Mat4::IDENTITY;
-        let uniform_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Uniform Buffer"),
-            contents: bytemuck::cast_slice(initial_mvp.as_ref()),
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        });
-
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
+                visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: false,
@@ -195,15 +324,6 @@ impl WgpuState {
                 count: None,
             }],
             label: Some("bind_group_layout"),
-        });
-
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            layout: &bind_group_layout,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: uniform_buffer.as_entire_binding(),
-            }],
-            label: Some("bind_group"),
         });
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -256,18 +376,28 @@ impl WgpuState {
             cache: None,
         });
 
+        // Generate Terrain Mesh (50x50 grid, 0.6 scale)
+        let terrain_map = TerrainMap::generate(50, 50, 0.6);
+        let (terrain_vertices, terrain_indices) = terrain_map.generate_mesh();
+        let terrain_mesh = MeshInstance::new(&device, &bind_group_layout, &terrain_vertices, &terrain_indices, "Terrain");
+
+        // Generate Cube Mesh
+        let cube_mesh = MeshInstance::new(&device, &bind_group_layout, CUBE_VERTICES, CUBE_INDICES, "Cube");
+
+        // Generate Light Indicator Mesh
+        let light_mesh = MeshInstance::new(&device, &bind_group_layout, LIGHT_VERTICES, LIGHT_INDICES, "Light Indicator");
+
         Self {
             surface,
             device,
             queue,
             config,
             render_pipeline,
-            vertex_buffer,
-            index_buffer,
-            uniform_buffer,
-            bind_group,
             depth_texture,
             present_modes: caps.present_modes,
+            terrain_mesh,
+            cube_mesh,
+            light_mesh,
         }
     }
 
@@ -295,7 +425,15 @@ impl WgpuState {
         }
     }
 
-    pub fn render(&mut self, camera_pos: glam::Vec3, camera_yaw: f32, camera_pitch: f32, rotation_x: f32, rotation_y: f32) {
+    pub fn render(
+        &mut self,
+        camera_pos: glam::Vec3,
+        camera_yaw: f32,
+        camera_pitch: f32,
+        rotation_x: f32,
+        rotation_y: f32,
+        total_sim_time: f32,
+    ) {
         let aspect = self.config.width as f32 / self.config.height as f32;
         let proj = glam::Mat4::perspective_rh(45.0_f32.to_radians(), aspect, 0.1, 100.0);
         let forward = glam::Vec3::new(
@@ -308,12 +446,61 @@ impl WgpuState {
             camera_pos + forward,
             glam::Vec3::Y,
         );
+        let view_proj = proj * view;
+
+        // Orbiting light source simulation
+        let light_pos = glam::Vec3::new(
+            (total_sim_time * 0.4).cos() * 18.0,
+            12.0,
+            (total_sim_time * 0.4).sin() * 18.0,
+        );
+        let light_dir = (-light_pos).normalize();
+        let light_color = [1.0, 0.95, 0.85, 0.0];
+        let ambient_color = [0.15, 0.18, 0.25, 0.0];
+
+        // 1. Update Terrain Uniforms
+        let terrain_model = glam::Mat4::IDENTITY;
+        let terrain_mvp = view_proj * terrain_model;
+        let terrain_uniforms = Uniforms {
+            mvp: terrain_mvp.to_cols_array_2d(),
+            model: terrain_model.to_cols_array_2d(),
+            normal_matrix: terrain_model.inverse().transpose().to_cols_array_2d(),
+            light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
+            light_color,
+            ambient_color,
+            is_unlit: [0; 4],
+        };
+        self.queue.write_buffer(&self.terrain_mesh.uniform_buffer, 0, bytemuck::cast_slice(&[terrain_uniforms]));
+
+        // 2. Update Cube Uniforms (Floating above terrain at y=4.0)
         let rot_x = glam::Mat4::from_rotation_x(rotation_x.to_radians());
         let rot_y = glam::Mat4::from_rotation_y(rotation_y.to_radians());
-        let model = rot_x * rot_y;
-        let mvp = proj * view * model;
+        let cube_model = glam::Mat4::from_translation(glam::Vec3::new(0.0, 4.0, 0.0)) * rot_x * rot_y;
+        let cube_mvp = view_proj * cube_model;
+        let cube_uniforms = Uniforms {
+            mvp: cube_mvp.to_cols_array_2d(),
+            model: cube_model.to_cols_array_2d(),
+            normal_matrix: cube_model.inverse().transpose().to_cols_array_2d(),
+            light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
+            light_color,
+            ambient_color,
+            is_unlit: [0; 4],
+        };
+        self.queue.write_buffer(&self.cube_mesh.uniform_buffer, 0, bytemuck::cast_slice(&[cube_uniforms]));
 
-        self.queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(mvp.as_ref()));
+        // 3. Update Light Indicator Uniforms
+        let light_model = glam::Mat4::from_translation(light_pos) * glam::Mat4::from_scale(glam::Vec3::splat(0.6));
+        let light_mvp = view_proj * light_model;
+        let light_uniforms = Uniforms {
+            mvp: light_mvp.to_cols_array_2d(),
+            model: light_model.to_cols_array_2d(),
+            normal_matrix: light_model.inverse().transpose().to_cols_array_2d(),
+            light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
+            light_color,
+            ambient_color,
+            is_unlit: [1, 0, 0, 0], // Glowing / unlit
+        };
+        self.queue.write_buffer(&self.light_mesh.uniform_buffer, 0, bytemuck::cast_slice(&[light_uniforms]));
 
         let output = match self.surface.get_current_texture() {
             Ok(texture) => texture,
@@ -363,10 +550,24 @@ impl WgpuState {
             });
 
             render_pass.set_pipeline(&self.render_pipeline);
-            render_pass.set_bind_group(0, &self.bind_group, &[]);
-            render_pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
-            render_pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-            render_pass.draw_indexed(0..INDICES.len() as u32, 0, 0..1);
+
+            // Draw Terrain
+            render_pass.set_bind_group(0, &self.terrain_mesh.bind_group, &[]);
+            render_pass.set_vertex_buffer(0, self.terrain_mesh.vertex_buffer.slice(..));
+            render_pass.set_index_buffer(self.terrain_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+            render_pass.draw_indexed(0..self.terrain_mesh.index_count, 0, 0..1);
+
+            // Draw Cube
+            render_pass.set_bind_group(0, &self.cube_mesh.bind_group, &[]);
+            render_pass.set_vertex_buffer(0, self.cube_mesh.vertex_buffer.slice(..));
+            render_pass.set_index_buffer(self.cube_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+            render_pass.draw_indexed(0..self.cube_mesh.index_count, 0, 0..1);
+
+            // Draw Light Indicator
+            render_pass.set_bind_group(0, &self.light_mesh.bind_group, &[]);
+            render_pass.set_vertex_buffer(0, self.light_mesh.vertex_buffer.slice(..));
+            render_pass.set_index_buffer(self.light_mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+            render_pass.draw_indexed(0..self.light_mesh.index_count, 0, 0..1);
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));
@@ -398,13 +599,15 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
         let mut frame_count = 0;
         let mut sim_rotation_x = 15.0f32;
         let mut sim_rotation_y = 45.0f32;
+        let mut total_sim_time = 0.0f32;
         let mut last_sim_time = Instant::now();
 
         let mut current_vsync = true; // VSync ON by default
 
-        let mut camera_pos = glam::Vec3::new(0.0, 0.0, 3.5);
+        // Position camera higher and further back to see the terrain and cube beautifully
+        let mut camera_pos = glam::Vec3::new(0.0, 6.0, 18.0);
         let mut camera_yaw = -90.0f32.to_radians(); // looking along -Z
-        let mut camera_pitch = 0.0f32.to_radians();
+        let mut camera_pitch = -15.0f32.to_radians(); // looking slightly down
 
         let mut current_width = 1280;
         let mut current_height = 720;
@@ -429,12 +632,12 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
             let now = Instant::now();
             let dt = now.duration_since(last_sim_time).as_secs_f32();
             last_sim_time = now;
+            total_sim_time += dt;
 
             let (input_state, camera_delta, target_fps_cap) = {
                 let mut guard = shared_state.lock().unwrap();
                 let state = guard.input_state;
                 let delta = guard.camera_delta;
-                // Reset deltas so they are only consumed once per input event
                 guard.camera_delta = crate::engine_state::CameraDelta::default();
                 (state, delta, state.target_fps_cap)
             };
@@ -446,15 +649,13 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
 
             // 1. Process rotation (Hold Left Click)
             if input_state.mouse_left {
-                let rot_speed = 0.005; // radians per pixel
+                let rot_speed = 0.005;
                 camera_yaw += camera_delta.delta_x * rot_speed;
                 camera_pitch -= camera_delta.delta_y * rot_speed;
-                // Clamp pitch to avoid flipping
                 let max_pitch = 89.0f32.to_radians();
                 camera_pitch = camera_pitch.clamp(-max_pitch, max_pitch);
             }
 
-            // Calculate camera directional vectors
             let forward = glam::Vec3::new(
                 camera_yaw.cos() * camera_pitch.cos(),
                 camera_pitch.sin(),
@@ -466,7 +667,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
 
             // 2. Process translation (Hold Middle Click)
             if input_state.mouse_middle {
-                let pan_speed = 0.005; // world units per pixel
+                let pan_speed = 0.005;
                 camera_pos += (-right * camera_delta.delta_x + up * camera_delta.delta_y) * pan_speed;
             }
 
@@ -477,7 +678,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
             }
 
             // 4. Process WSAD movement
-            let move_speed = 5.0; // world units per second
+            let move_speed = 10.0;
             let mut move_dir = glam::Vec3::ZERO;
             if input_state.key_w { move_dir += forward; }
             if input_state.key_s { move_dir -= forward; }
@@ -488,11 +689,10 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                 camera_pos += move_dir.normalize() * move_speed * dt;
             }
 
-            // Hardcoded cube rotation simulation
             sim_rotation_y = (sim_rotation_y + 90.0 * dt) % 360.0;
             sim_rotation_x = (sim_rotation_x + 45.0 * dt) % 360.0;
 
-            wgpu_state.render(camera_pos, camera_yaw, camera_pitch, sim_rotation_x, sim_rotation_y);
+            wgpu_state.render(camera_pos, camera_yaw, camera_pitch, sim_rotation_x, sim_rotation_y, total_sim_time);
 
             let render_latency = start_time.elapsed().as_secs_f64() * 1000.0;
 

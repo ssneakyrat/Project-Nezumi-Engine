@@ -1,5 +1,6 @@
 mod engine_state;
 mod wgpu_state;
+pub mod terrain;
 
 use std::sync::{Arc, Mutex};
 use engine_state::{EngineSharedState, EngineMetrics, EngineInputState};
