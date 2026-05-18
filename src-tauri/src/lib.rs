@@ -7,11 +7,12 @@ pub mod camera;
 pub mod wgpu_state;
 pub mod engine_loop;
 pub mod terrain;
+pub mod scripting;
 
 use std::sync::{Arc, Mutex};
 use engine_state::{EngineSharedState, EngineMetrics, EngineInputState};
 use engine_loop::start_engine_thread;
-use ecs::{SceneWorld, MeshType, Transform, Material, PointLight, Animation};
+use ecs::{SceneWorld, MeshType, Transform, Material, PointLight, Animation, Script};
 use uuid::Uuid;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -113,6 +114,11 @@ fn update_component(
             "animation" => {
                 if let Ok(val) = serde_json::from_value::<Animation>(data) {
                     entity.animation = Some(val);
+                }
+            }
+            "script" => {
+                if let Ok(val) = serde_json::from_value::<Script>(data) {
+                    entity.script = Some(val);
                 }
             }
             _ => return Err(format!("Unknown component: {}", component)),

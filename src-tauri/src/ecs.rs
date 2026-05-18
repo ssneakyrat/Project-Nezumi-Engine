@@ -86,6 +86,21 @@ impl Default for Animation {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Script {
+    pub source: String,
+    pub is_active: bool,
+}
+
+impl Default for Script {
+    fn default() -> Self {
+        Self {
+            source: "// Write Rhai script here\n// Available: transform, point_light, dt, total_time\n".to_string(),
+            is_active: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Entity {
     pub id: EntityId,
     pub name: String,
@@ -94,6 +109,7 @@ pub struct Entity {
     pub point_light: Option<PointLight>,
     pub mesh_renderer: Option<MeshRenderer>,
     pub animation: Option<Animation>,
+    pub script: Option<Script>,
 }
 
 impl Entity {
@@ -106,6 +122,7 @@ impl Entity {
             point_light: None,
             mesh_renderer: None,
             animation: None,
+            script: None,
         }
     }
 }
@@ -158,6 +175,10 @@ impl SceneWorld {
         cube.animation = Some(Animation {
             rot_speed: [45.0, 90.0, 0.0],
             is_paused: false,
+        });
+        cube.script = Some(Script {
+            source: "// Procedural hover script\ntransform.pos_y = 4.0 + sin(total_time * 3.0) * 1.5;\n".to_string(),
+            is_active: true,
         });
         world.entities.insert(cube_id, cube);
 

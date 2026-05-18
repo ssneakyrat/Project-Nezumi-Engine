@@ -30,3 +30,4 @@ tokio = { version = "1", features = ["sync"] }
 noise = "0.9"
 image = { version = "0.25", features = ["jpeg"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+rhai = { version = "1", features = ["sync"] }

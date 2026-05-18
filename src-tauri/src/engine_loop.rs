@@ -1,13 +1,17 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use std::collections::HashMap;
 use crate::engine_state::EngineSharedState;
 use crate::wgpu_state::WgpuState;
 use crate::camera::Camera;
+use crate::scripting::{create_script_engine, compile_script, run_entity_script};
 
 pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: Arc<tauri::WebviewWindow>) {
     std::thread::spawn(move || {
         let mut wgpu_state = WgpuState::new(window.clone());
         let mut camera = Camera::new();
+        let script_engine = create_script_engine();
+        let mut ast_cache = HashMap::new();
 
         let mut last_fps_time = Instant::now();
         let mut frame_count = 0;
@@ -47,7 +51,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                 let delta = guard.camera_delta;
                 guard.camera_delta = crate::engine_state::CameraDelta::default();
 
-                // Animate ECS entities
+                // Animate ECS entities & Run Rhai Scripts
                 for entity in guard.world.entities.values_mut() {
                     if let Some(anim) = &entity.animation {
                         if !anim.is_paused {
@@ -65,6 +69,31 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                                 tf.pos[0] = (total_sim_time * light.orbit_speed).cos() * 18.0;
                                 tf.pos[1] = 12.0;
                                 tf.pos[2] = (total_sim_time * light.orbit_speed).sin() * 18.0;
+                            }
+                        }
+                    }
+
+                    if let Some(script) = &entity.script {
+                        if script.is_active && !script.source.trim().is_empty() {
+                            let uuid = entity.id.0;
+                            let needs_compile = match ast_cache.get(&uuid) {
+                                Some((cached_src, _)) => cached_src != &script.source,
+                                None => true,
+                            };
+
+                            if needs_compile {
+                                match compile_script(&script_engine, &script.source) {
+                                    Ok(ast) => {
+                                        ast_cache.insert(uuid, (script.source.clone(), ast));
+                                    }
+                                    Err(e) => {
+                                        eprintln!("Rhai compile error for entity '{}': {}", entity.name, e);
+                                    }
+                                }
+                            }
+
+                            if let Some((_, ast)) = ast_cache.get(&uuid) {
+                                run_entity_script(&script_engine, ast, entity, dt, total_sim_time);
                             }
                         }
                     }

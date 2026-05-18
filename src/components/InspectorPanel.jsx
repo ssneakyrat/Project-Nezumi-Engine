@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useScene } from '../context/SceneProvider';
 import EnginePanel from './ui/EnginePanel';
 import SectionHeader from './ui/SectionHeader';
@@ -8,6 +9,11 @@ import './InspectorPanel.css';
 export default function InspectorPanel({ isOpen, onToggle }) {
   const { entities, selectedEntityId, updateComponent } = useScene();
   const entity = selectedEntityId ? entities[selectedEntityId] : null;
+  const [scriptSource, setScriptSource] = useState('');
+
+  useEffect(() => {
+    setScriptSource(entity?.script?.source || '');
+  }, [entity?.script?.source, selectedEntityId]);
 
   if (!isOpen) return null;
 
@@ -219,6 +225,39 @@ export default function InspectorPanel({ isOpen, onToggle }) {
                     </div>
                   </div>
                 )}
+              </>
+            )}
+
+            {entity.script && (
+              <>
+                <SectionHeader title="Rhai Script Component" />
+                <MetricRow label="Script Active">
+                  <ToggleSwitch 
+                    checked={entity.script.is_active} 
+                    onChange={(checked) => updateComponent(selectedEntityId, 'script', { is_active: checked })} 
+                    activeLabel="ACTIVE" 
+                    inactiveLabel="DISABLED" 
+                  />
+                </MetricRow>
+                <div className="property-group">
+                  <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#cbd5e1', marginBottom: '0.4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Script Source (.rhai)</span>
+                    <button 
+                      className="apply-script-btn" 
+                      onClick={() => updateComponent(selectedEntityId, 'script', { source: scriptSource })}
+                    >
+                      Apply Script
+                    </button>
+                  </div>
+                  <textarea 
+                    className="script-editor-textarea" 
+                    value={scriptSource} 
+                    onChange={(e) => setScriptSource(e.target.value)}
+                    rows={6}
+                    spellCheck={false}
+                    placeholder="// Write Rhai script here..."
+                  />
+                </div>
               </>
             )}
           </>
