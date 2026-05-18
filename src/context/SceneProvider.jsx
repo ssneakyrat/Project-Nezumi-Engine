@@ -57,7 +57,7 @@ export function SceneProvider({ children }) {
         syncTimerRef.current[timerKey] = now;
         invoke('update_component', {
           id: uuid,
-          component: componentName === 'point_light' ? 'point_light' : componentName,
+          component: componentName === 'directional_light' ? 'directional_light' : componentName,
           data: updatedComponentData
         }).catch(err => console.error("Failed to update component IPC:", err));
       } else {
@@ -70,7 +70,7 @@ export function SceneProvider({ children }) {
           syncTimerRef.current[timerKey] = Date.now();
           invoke('update_component', {
             id: uuid,
-            component: componentName === 'point_light' ? 'point_light' : componentName,
+            component: componentName === 'directional_light' ? 'directional_light' : componentName,
             data: updatedComponentData
           }).catch(err => console.error("Failed to update component IPC:", err));
         }, 16);

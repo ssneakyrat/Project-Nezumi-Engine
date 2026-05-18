@@ -1,5 +1,5 @@
 use rhai::{Engine, Scope, AST};
-use crate::ecs::{Entity, Transform, PointLight};
+use crate::ecs::{Entity, Transform, DirectionalLight};
 
 pub fn create_script_engine() -> Engine {
     let mut engine = Engine::new();
@@ -16,11 +16,9 @@ pub fn create_script_engine() -> Engine {
         .register_get_set("scale_y", |tf: &mut Transform| tf.scale[1] as rhai::FLOAT, |tf: &mut Transform, val: rhai::FLOAT| tf.scale[1] = val as f32)
         .register_get_set("scale_z", |tf: &mut Transform| tf.scale[2] as rhai::FLOAT, |tf: &mut Transform, val: rhai::FLOAT| tf.scale[2] = val as f32);
 
-    // Register PointLight type and its getters/setters
-    engine.register_type_with_name::<PointLight>("PointLight")
-        .register_get_set("intensity", |pl: &mut PointLight| pl.intensity as rhai::FLOAT, |pl: &mut PointLight, val: rhai::FLOAT| pl.intensity = val as f32)
-        .register_get_set("orbit_speed", |pl: &mut PointLight| pl.orbit_speed as rhai::FLOAT, |pl: &mut PointLight, val: rhai::FLOAT| pl.orbit_speed = val as f32)
-        .register_get_set("is_orbiting", |pl: &mut PointLight| pl.is_orbiting, |pl: &mut PointLight, val: bool| pl.is_orbiting = val);
+    // Register DirectionalLight type and its getters/setters
+    engine.register_type_with_name::<DirectionalLight>("DirectionalLight")
+        .register_get_set("intensity", |pl: &mut DirectionalLight| pl.intensity as rhai::FLOAT, |pl: &mut DirectionalLight, val: rhai::FLOAT| pl.intensity = val as f32);
 
     engine
 }
@@ -43,8 +41,8 @@ pub fn run_entity_script(
     if let Some(tf) = &entity.transform {
         scope.push("transform", tf.clone());
     }
-    if let Some(pl) = &entity.point_light {
-        scope.push("point_light", pl.clone());
+    if let Some(pl) = &entity.directional_light {
+        scope.push("directional_light", pl.clone());
     }
 
     match engine.run_ast_with_scope(&mut scope, ast) {
@@ -52,8 +50,8 @@ pub fn run_entity_script(
             if let Some(tf) = scope.get_value::<Transform>("transform") {
                 entity.transform = Some(tf);
             }
-            if let Some(pl) = scope.get_value::<PointLight>("point_light") {
-                entity.point_light = Some(pl);
+            if let Some(pl) = scope.get_value::<DirectionalLight>("directional_light") {
+                entity.directional_light = Some(pl);
             }
         }
         Err(e) => {

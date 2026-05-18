@@ -152,18 +152,18 @@ export default function InspectorPanel({ isOpen, onToggle }) {
               </>
             )}
 
-            {entity.point_light && (
+            {entity.directional_light && (
               <>
-                <SectionHeader title="Point Light Component" />
+                <SectionHeader title="Directional Light Component" />
                 <MetricRow label="Light Color">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <input 
                       type="color" 
                       className="property-color-picker" 
-                      value={rgbaToHex(entity.point_light.color)} 
-                      onChange={(e) => updateComponent(selectedEntityId, 'point_light', { color: hexToRgba(e.target.value, entity.point_light.color[3]) })} 
+                      value={rgbaToHex(entity.directional_light.color)} 
+                      onChange={(e) => updateComponent(selectedEntityId, 'directional_light', { color: hexToRgba(e.target.value, entity.directional_light.color[3]) })} 
                     />
-                    <span style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: '#cbd5e1' }}>{rgbaToHex(entity.point_light.color)}</span>
+                    <span style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: '#cbd5e1' }}>{rgbaToHex(entity.directional_light.color)}</span>
                   </div>
                 </MetricRow>
 
@@ -176,8 +176,8 @@ export default function InspectorPanel({ isOpen, onToggle }) {
                       min={0} 
                       max={5} 
                       step={0.1} 
-                      value={entity.point_light.intensity} 
-                      onChange={(e) => updateComponent(selectedEntityId, 'point_light', { intensity: parseFloat(e.target.value) })} 
+                      value={entity.directional_light.intensity} 
+                      onChange={(e) => updateComponent(selectedEntityId, 'directional_light', { intensity: parseFloat(e.target.value) })} 
                     />
                     <input 
                       type="number" 
@@ -185,46 +185,11 @@ export default function InspectorPanel({ isOpen, onToggle }) {
                       min={0} 
                       max={5} 
                       step={0.1} 
-                      value={entity.point_light.intensity} 
-                      onChange={(e) => updateComponent(selectedEntityId, 'point_light', { intensity: parseFloat(e.target.value) || 0 })} 
+                      value={entity.directional_light.intensity} 
+                      onChange={(e) => updateComponent(selectedEntityId, 'directional_light', { intensity: parseFloat(e.target.value) || 0 })} 
                     />
                   </div>
                 </div>
-
-                <MetricRow label="Orbit Simulation">
-                  <ToggleSwitch 
-                    checked={entity.point_light.is_orbiting} 
-                    onChange={(checked) => updateComponent(selectedEntityId, 'point_light', { is_orbiting: checked })} 
-                    activeLabel="ORBIT" 
-                    inactiveLabel="STATIC" 
-                  />
-                </MetricRow>
-
-                {entity.point_light.is_orbiting && (
-                  <div className="property-group">
-                    <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#cbd5e1', marginBottom: '0.2rem' }}>Orbit Speed</div>
-                    <div className="property-slider-row">
-                      <input 
-                        type="range" 
-                        className="property-slider" 
-                        min={0} 
-                        max={2} 
-                        step={0.05} 
-                        value={entity.point_light.orbit_speed} 
-                        onChange={(e) => updateComponent(selectedEntityId, 'point_light', { orbit_speed: parseFloat(e.target.value) })} 
-                      />
-                      <input 
-                        type="number" 
-                        className="property-input" 
-                        min={0} 
-                        max={2} 
-                        step={0.05} 
-                        value={entity.point_light.orbit_speed} 
-                        onChange={(e) => updateComponent(selectedEntityId, 'point_light', { orbit_speed: parseFloat(e.target.value) || 0 })} 
-                      />
-                    </div>
-                  </div>
-                )}
               </>
             )}
 

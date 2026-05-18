@@ -12,7 +12,7 @@ pub mod scripting;
 use std::sync::{Arc, Mutex};
 use engine_state::{EngineSharedState, EngineMetrics, EngineInputState};
 use engine_loop::start_engine_thread;
-use ecs::{SceneWorld, MeshType, Transform, Material, PointLight, Animation, Script};
+use ecs::{SceneWorld, MeshType, Transform, Material, DirectionalLight, Animation, Script};
 use uuid::Uuid;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -106,9 +106,9 @@ fn update_component(
                     entity.material = Some(val);
                 }
             }
-            "point_light" => {
-                if let Ok(val) = serde_json::from_value::<PointLight>(data) {
-                    entity.point_light = Some(val);
+            "directional_light" => {
+                if let Ok(val) = serde_json::from_value::<DirectionalLight>(data) {
+                    entity.directional_light = Some(val);
                 }
             }
             "animation" => {

@@ -63,15 +63,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                         }
                     }
 
-                    if let Some(light) = &entity.point_light {
-                        if light.is_orbiting {
-                            if let Some(tf) = &mut entity.transform {
-                                tf.pos[0] = (total_sim_time * light.orbit_speed).cos() * 18.0;
-                                tf.pos[1] = 12.0;
-                                tf.pos[2] = (total_sim_time * light.orbit_speed).sin() * 18.0;
-                            }
-                        }
-                    }
+
 
                     if let Some(script) = &entity.script {
                         if script.is_active && !script.source.trim().is_empty() {

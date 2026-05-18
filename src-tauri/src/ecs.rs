@@ -47,20 +47,16 @@ impl Default for Material {
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
-pub struct PointLight {
+pub struct DirectionalLight {
     pub color: [f32; 4],
     pub intensity: f32,
-    pub is_orbiting: bool,
-    pub orbit_speed: f32,
 }
 
-impl Default for PointLight {
+impl Default for DirectionalLight {
     fn default() -> Self {
         Self {
             color: [1.0, 0.95, 0.85, 1.0],
             intensity: 1.0,
-            is_orbiting: true,
-            orbit_speed: 0.4,
         }
     }
 }
@@ -94,7 +90,7 @@ pub struct Script {
 impl Default for Script {
     fn default() -> Self {
         Self {
-            source: "// Write Rhai script here\n// Available: transform, point_light, dt, total_time\n".to_string(),
+            source: "// Write Rhai script here\n// Available: transform, directional_light, dt, total_time\n".to_string(),
             is_active: true,
         }
     }
@@ -106,7 +102,7 @@ pub struct Entity {
     pub name: String,
     pub transform: Option<Transform>,
     pub material: Option<Material>,
-    pub point_light: Option<PointLight>,
+    pub directional_light: Option<DirectionalLight>,
     pub mesh_renderer: Option<MeshRenderer>,
     pub animation: Option<Animation>,
     pub script: Option<Script>,
@@ -119,7 +115,7 @@ impl Entity {
             name,
             transform: Some(Transform::default()),
             material: None,
-            point_light: None,
+            directional_light: None,
             mesh_renderer: None,
             animation: None,
             script: None,
@@ -187,7 +183,7 @@ impl SceneWorld {
         let mut light = Entity::new("Directional Light".to_string(), light_id);
         light.transform = Some(Transform {
             pos: [0.0, 12.0, 18.0], // Initial position
-            rot: [0.0, 0.0, 0.0],
+            rot: [33.7, 0.0, 0.0],
             scale: [0.6, 0.6, 0.6],
         });
         light.material = Some(Material {
@@ -195,11 +191,9 @@ impl SceneWorld {
             is_unlit: true, // Glowing / unlit
             texture_splatting: false,
         });
-        light.point_light = Some(PointLight {
+        light.directional_light = Some(DirectionalLight {
             color: [1.0, 0.95, 0.85, 1.0],
             intensity: 1.0,
-            is_orbiting: true,
-            orbit_speed: 0.4,
         });
         light.mesh_renderer = Some(MeshRenderer {
             mesh_type: MeshType::LightIndicator,
@@ -234,7 +228,7 @@ impl SceneWorld {
             MeshType::LightIndicator => {
                 entity.transform = Some(Transform {
                     pos: [5.0, 10.0, 5.0],
-                    rot: [0.0, 0.0, 0.0],
+                    rot: [33.7, 0.0, 0.0],
                     scale: [0.4, 0.4, 0.4],
                 });
                 entity.material = Some(Material {
@@ -242,11 +236,9 @@ impl SceneWorld {
                     is_unlit: true,
                     texture_splatting: false,
                 });
-                entity.point_light = Some(PointLight {
+                entity.directional_light = Some(DirectionalLight {
                     color: [0.3, 0.8, 0.9, 1.0],
                     intensity: 0.8,
-                    is_orbiting: false,
-                    orbit_speed: 0.2,
                 });
                 entity.mesh_renderer = Some(MeshRenderer { mesh_type: MeshType::LightIndicator });
             }

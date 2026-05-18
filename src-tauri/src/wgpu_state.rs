@@ -331,18 +331,24 @@ impl WgpuState {
         let view_proj = camera.get_view_proj_matrix(aspect);
 
         // 1. Find primary light source
-        let mut light_pos = glam::Vec3::new(0.0, 12.0, 18.0);
+        let mut light_dir = glam::Vec3::new(0.0, 0.5547, -0.832).normalize();
         let mut light_color = [1.0, 0.95, 0.85, 0.0];
         for entity in world.entities.values() {
-            if let Some(light) = &entity.point_light {
+            if let Some(light) = &entity.directional_light {
                 if let Some(tf) = &entity.transform {
-                    light_pos = glam::Vec3::from_array(tf.pos);
+                    let rot_x = glam::Mat4::from_rotation_x(tf.rot[0].to_radians());
+                    let rot_y = glam::Mat4::from_rotation_y(tf.rot[1].to_radians());
+                    let rot_z = glam::Mat4::from_rotation_z(tf.rot[2].to_radians());
+                    let rot_mat = rot_x * rot_y * rot_z;
+                    // The light mesh arrow points along local +Z (0, 0, 1), representing the direction light travels (D).
+                    // In diffuse lighting dot(N, L), L is the vector pointing FROM the surface TO the light source (-D).
+                    let arrow_dir = (rot_mat * glam::Vec4::new(0.0, 0.0, 1.0, 0.0)).truncate().normalize();
+                    light_dir = -arrow_dir;
                     light_color = light.color;
                     break;
                 }
             }
         }
-        let light_dir = (-light_pos).normalize();
         let ambient_color = [0.15, 0.18, 0.25, 0.0];
 
         // 2. Spawn missing MeshInstances & prune despawned

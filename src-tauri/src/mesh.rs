@@ -107,26 +107,63 @@ pub const CUBE_INDICES: &[u16] = &[
 ];
 
 pub const LIGHT_VERTICES: &[Vertex] = &[
-    // Top vertex (0, 1, 0)
-    Vertex { position: [ 0.0,  0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  1.0,  0.0], uv: [0.5, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
-    // Bottom vertex (0, -1, 0)
-    Vertex { position: [ 0.0, -0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0, -1.0,  0.0], uv: [0.5, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
-    // Middle 4 vertices
-    Vertex { position: [-0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0,  1.0], uv: [0.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
-    Vertex { position: [ 0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0,  1.0], uv: [1.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
-    Vertex { position: [ 0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0, -1.0], uv: [1.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
-    Vertex { position: [-0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0, -1.0], uv: [0.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    // Part 1: Base Plate (z: -0.2 to 0.0, x,y: [-0.4, 0.4])
+    // Front face (+Z at z=0.0)
+    Vertex { position: [-0.4, -0.4,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.4, -0.4,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.4,  0.4,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [-0.4,  0.4,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    // Back face (-Z at z=-0.2)
+    Vertex { position: [-0.4, -0.4, -0.2], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.4, -0.4, -0.2], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.4,  0.4, -0.2], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [-0.4,  0.4, -0.2], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+
+    // Part 2: Shaft (z: 0.0 to 0.8, x,y: [-0.1, 0.1])
+    // Shaft back (z=0.0)
+    Vertex { position: [-0.1, -0.1,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.1, -0.1,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.1,  0.1,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [-0.1,  0.1,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    // Shaft front (z=0.8)
+    Vertex { position: [-0.1, -0.1,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.1, -0.1,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.1,  0.1,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [-0.1,  0.1,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+
+    // Part 3: Arrowhead (z: 0.8 to 1.5, base x,y: [-0.3, 0.3])
+    // Arrowhead base (z=0.8)
+    Vertex { position: [-0.3, -0.3,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.3, -0.3,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 0.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [ 0.3,  0.3,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    Vertex { position: [-0.3,  0.3,  0.8], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 1.0], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
+    // Arrowhead tip (z=1.5)
+    Vertex { position: [ 0.0,  0.0,  1.5], color: [1.0, 1.0, 0.8], normal: [ 0.0,  0.0,  1.0], uv: [0.5, 0.5], splat_weights_0: [0.0; 4], splat_weights_1: [0.0; 2] },
 ];
 
 pub const LIGHT_INDICES: &[u16] = &[
-    0, 2, 3,
-    0, 3, 4,
-    0, 4, 5,
-    0, 5, 2,
-    1, 3, 2,
-    1, 4, 3,
-    1, 5, 4,
-    1, 2, 5,
+    // Base Plate (6 faces)
+    0, 1, 2, 2, 3, 0,       // Front (+Z)
+    4, 7, 6, 6, 5, 4,       // Back (-Z)
+    3, 2, 6, 6, 7, 3,       // Top (+Y)
+    0, 4, 5, 5, 1, 0,       // Bottom (-Y)
+    1, 5, 6, 6, 2, 1,       // Right (+X)
+    0, 3, 7, 7, 4, 0,       // Left (-X)
+
+    // Shaft (6 faces)
+    12, 13, 14, 14, 15, 12, // Front (+Z)
+    8, 11, 10, 10, 9, 8,    // Back (-Z)
+    15, 14, 10, 10, 11, 15, // Top (+Y)
+    12, 8, 9, 9, 13, 12,    // Bottom (-Y)
+    13, 9, 10, 10, 14, 13,  // Right (+X)
+    12, 15, 11, 11, 8, 12,  // Left (-X)
+
+    // Arrowhead (Base + 4 sides)
+    16, 19, 18, 18, 17, 16, // Base (-Z)
+    16, 17, 20,             // Bottom (-Y)
+    17, 18, 20,             // Right (+X)
+    18, 19, 20,             // Top (+Y)
+    19, 16, 20,             // Left (-X)
 ];
 
 pub struct MeshInstance {
