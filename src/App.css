@@ -20,8 +20,7 @@
 body {
   font-family: var(--font-body);
   color: var(--text-primary);
-  background: var(--bg-gradient);
-  background-attachment: fixed;
+  background: transparent;
   min-height: 100vh;
   display: flex;
   justify-content: center;
