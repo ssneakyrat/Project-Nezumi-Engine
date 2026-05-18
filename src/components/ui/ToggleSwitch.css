@@ -1,0 +1,61 @@
+.nezumi-toggle-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 64px;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nezumi-toggle-switch:hover:not(.disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.nezumi-toggle-switch.active {
+  background: linear-gradient(135deg, rgb(139, 92, 246) 0%, rgb(217, 70, 239) 100%);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 15px rgba(217, 70, 239, 0.4);
+}
+
+.nezumi-toggle-switch.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nezumi-toggle-thumb {
+  width: 18px;
+  height: 18px;
+  background: #cbd5e1;
+  border-radius: 50%;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  z-index: 2;
+}
+
+.nezumi-toggle-switch.active .nezumi-toggle-thumb {
+  transform: translateX(28px);
+  background: white;
+}
+
+.nezumi-toggle-label {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 800;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  transition: color 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
+}
+
+.nezumi-toggle-switch.active .nezumi-toggle-label {
+  color: white;
+  transform: translateX(-18px);
+}

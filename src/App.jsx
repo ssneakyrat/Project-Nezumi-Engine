@@ -4,6 +4,7 @@ import MenuBar from "./components/MenuBar";
 import AboutModal from "./components/AboutModal";
 import DevConsole from "./components/DevConsole";
 import InfoHUD from "./components/InfoHUD";
+import ToolDock from "./components/ToolDock";
 import "./App.css";
 
 function App() {
@@ -67,7 +68,7 @@ function App() {
     };
 
     const handleMouseDown = (e) => {
-      if (e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .info-hud-container, .info-hud-pill')) return;
+      if (e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .nezumi-panel-container, .nezumi-tool-dock-container')) return;
       if (e.button === 0) { // Left click
         mouseButtons.current.left = true;
         syncInputState();
@@ -98,7 +99,7 @@ function App() {
     };
 
     const handleWheel = (e) => {
-      if (e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .info-hud-container, .info-hud-pill')) return;
+      if (e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .nezumi-panel-container, .nezumi-tool-dock-container')) return;
       invoke('update_camera_delta', {
         deltaX: 0.0,
         deltaY: 0.0,
@@ -107,7 +108,7 @@ function App() {
     };
 
     const handleContextMenu = (e) => {
-      if (!e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .info-hud-container, .info-hud-pill')) {
+      if (!e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .nezumi-panel-container, .nezumi-tool-dock-container')) {
         e.preventDefault(); // Disable right click modal menu on 3D render surface
       }
     };
@@ -140,6 +141,14 @@ function App() {
         isInfoHudOpen={isInfoHudOpen}
         onToggleInfoHud={() => setIsInfoHudOpen(prev => !prev)}
       />
+      <ToolDock
+        isInfoHudOpen={isInfoHudOpen}
+        onToggleInfoHud={() => setIsInfoHudOpen(prev => !prev)}
+        isDevConsoleOpen={isDevConsoleOpen}
+        onToggleDevConsole={() => setIsDevConsoleOpen(prev => !prev)}
+        isAboutOpen={isAboutOpen}
+        onToggleAbout={() => setIsAboutOpen(prev => !prev)}
+      />
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <DevConsole isOpen={isDevConsoleOpen} onClose={() => setIsDevConsoleOpen(false)} />
       <InfoHUD 
@@ -158,4 +167,3 @@ function App() {
 }
 
 export default App;
-

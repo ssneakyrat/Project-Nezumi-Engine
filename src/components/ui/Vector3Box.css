@@ -1,0 +1,53 @@
+.nezumi-vector3-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nezumi-vector3-main-label {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nezumi-vector3-boxes {
+  display: flex;
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.nezumi-coord-box {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.nezumi-coord-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Premium Engine Axis Colors */
+.nezumi-coord-label.label-x { color: #f43f5e; } /* Rose / X */
+.nezumi-coord-label.label-y { color: #10b981; } /* Emerald / Y */
+.nezumi-coord-label.label-z { color: #38bdf8; } /* Sky / Z */
+
+.nezumi-coord-val {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
