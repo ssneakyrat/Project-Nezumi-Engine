@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "./MenuBar.css";
 
-export default function MenuBar({ onOpenAbout }) {
+export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevConsole }) {
   const [activeMenu, setActiveMenu] = useState(null);
   const menuBarRef = useRef(null);
 
@@ -15,6 +15,18 @@ export default function MenuBar({ onOpenAbout }) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // Global keyboard shortcut for Developer Console (Ctrl+~ or F12)
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if ((event.ctrlKey && event.key === "`") || event.key === "F12") {
+        event.preventDefault();
+        if (onToggleDevConsole) onToggleDevConsole();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onToggleDevConsole]);
 
   const handleMenuClick = (menuName) => {
     setActiveMenu(activeMenu === menuName ? null : menuName);
@@ -145,6 +157,10 @@ export default function MenuBar({ onOpenAbout }) {
           View
           {activeMenu === "view" && (
             <div className="menu-dropdown">
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleDevConsole); }}>
+                <span>{isDevConsoleOpen ? "Disable Developer Console" : "Enable Developer Console"}</span>
+                <span className="menu-shortcut">Ctrl+~</span>
+              </div>
               <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(handleToggleFullscreen); }}>
                 <span>Toggle Fullscreen</span>
                 <span className="menu-shortcut">F11</span>
