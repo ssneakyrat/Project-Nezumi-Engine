@@ -11,6 +11,9 @@ pub struct Vertex {
     pub position: [f32; 3],
     pub color: [f32; 3],
     pub normal: [f32; 3],
+    pub uv: [f32; 2],
+    pub splat_weights_0: [f32; 4],
+    pub splat_weights_1: [f32; 2],
 }
 
 impl Vertex {
@@ -34,6 +37,21 @@ impl Vertex {
                     shader_location: 2,
                     format: wgpu::VertexFormat::Float32x3,
                 },
+                wgpu::VertexAttribute {
+                    offset: (std::mem::size_of::<[f32; 3]>() * 3) as wgpu::BufferAddress,
+                    shader_location: 3,
+                    format: wgpu::VertexFormat::Float32x2,
+                },
+                wgpu::VertexAttribute {
+                    offset: (std::mem::size_of::<[f32; 3]>() * 3 + std::mem::size_of::<[f32; 2]>()) as wgpu::BufferAddress,
+                    shader_location: 4,
+                    format: wgpu::VertexFormat::Float32x4,
+                },
+                wgpu::VertexAttribute {
+                    offset: (std::mem::size_of::<[f32; 3]>() * 3 + std::mem::size_of::<[f32; 2]>() + std::mem::size_of::<[f32; 4]>()) as wgpu::BufferAddress,
+                    shader_location: 5,
+                    format: wgpu::VertexFormat::Float32x2,
+                },
             ],
         }
     }
@@ -53,35 +71,35 @@ struct Uniforms {
 
 const CUBE_VERTICES: &[Vertex] = &[
     // Front face (normal 0, 0, 1), Blue
-    Vertex { position: [-1.0, -1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
-    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
-    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
-    Vertex { position: [-1.0,  1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0] },
+    Vertex { position: [-1.0, -1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0], uv: [0.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0], uv: [1.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0], uv: [1.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0,  1.0,  1.0], color: [0.1, 0.2, 0.9], normal: [0.0, 0.0, 1.0], uv: [0.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
     // Back face (normal 0, 0, -1), Red
-    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
-    Vertex { position: [-1.0, -1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
-    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
-    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0] },
+    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0], uv: [0.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0, -1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0], uv: [1.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0], uv: [1.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.9, 0.2, 0.1], normal: [0.0, 0.0, -1.0], uv: [0.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
     // Top face (normal 0, 1, 0), Yellow
-    Vertex { position: [-1.0,  1.0,  1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
-    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
-    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
-    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0] },
+    Vertex { position: [-1.0,  1.0,  1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0], uv: [0.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0], uv: [1.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0], uv: [1.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.9, 0.1], normal: [0.0, 1.0, 0.0], uv: [0.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
     // Bottom face (normal 0, -1, 0), Green
-    Vertex { position: [-1.0, -1.0, -1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
-    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
-    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
-    Vertex { position: [-1.0, -1.0,  1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0] },
+    Vertex { position: [-1.0, -1.0, -1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0], uv: [0.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0], uv: [1.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0], uv: [1.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0, -1.0,  1.0], color: [0.1, 0.9, 0.2], normal: [0.0, -1.0, 0.0], uv: [0.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
     // Right face (normal 1, 0, 0), Purple
-    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
-    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
-    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
-    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0,  1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0], uv: [0.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0, -1.0, -1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0], uv: [1.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0, -1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0], uv: [1.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 1.0,  1.0,  1.0], color: [0.6, 0.1, 0.9], normal: [1.0, 0.0, 0.0], uv: [0.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
     // Left face (normal -1, 0, 0), Pink
-    Vertex { position: [-1.0, -1.0, -1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
-    Vertex { position: [-1.0, -1.0,  1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
-    Vertex { position: [-1.0,  1.0,  1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
-    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0] },
+    Vertex { position: [-1.0, -1.0, -1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0], uv: [0.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0, -1.0,  1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0], uv: [1.0, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0,  1.0,  1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0], uv: [1.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-1.0,  1.0, -1.0], color: [0.9, 0.1, 0.6], normal: [-1.0, 0.0, 0.0], uv: [0.0, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
 ];
 
 const CUBE_INDICES: &[u16] = &[
@@ -95,14 +113,14 @@ const CUBE_INDICES: &[u16] = &[
 
 const LIGHT_VERTICES: &[Vertex] = &[
     // Top vertex (0, 1, 0)
-    Vertex { position: [ 0.0,  0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  1.0,  0.0] },
+    Vertex { position: [ 0.0,  0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0,  1.0,  0.0], uv: [0.5, 1.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
     // Bottom vertex (0, -1, 0)
-    Vertex { position: [ 0.0, -0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0, -1.0,  0.0] },
+    Vertex { position: [ 0.0, -0.5,  0.0], color: [1.0, 1.0, 0.8], normal: [ 0.0, -1.0,  0.0], uv: [0.5, 0.0], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
     // Middle 4 vertices
-    Vertex { position: [-0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0,  1.0] },
-    Vertex { position: [ 0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0,  1.0] },
-    Vertex { position: [ 0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0, -1.0] },
-    Vertex { position: [-0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0, -1.0] },
+    Vertex { position: [-0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0,  1.0], uv: [0.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 0.5,  0.0,  0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0,  1.0], uv: [1.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [ 0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [ 1.0,  0.0, -1.0], uv: [1.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
+    Vertex { position: [-0.5,  0.0, -0.5], color: [1.0, 1.0, 0.8], normal: [-1.0,  0.0, -1.0], uv: [0.0, 0.5], splat_weights_0: [0.0, 0.0, 0.0, 0.0], splat_weights_1: [0.0, 0.0] },
 ];
 
 const LIGHT_INDICES: &[u16] = &[
@@ -130,16 +148,30 @@ struct Uniforms {
 @group(0) @binding(0)
 var<uniform> uniforms: Uniforms;
 
+@group(1) @binding(0) var t_deep_water: texture_2d<f32>;
+@group(1) @binding(1) var t_shallow_water: texture_2d<f32>;
+@group(1) @binding(2) var t_dirt: texture_2d<f32>;
+@group(1) @binding(3) var t_grass: texture_2d<f32>;
+@group(1) @binding(4) var t_rock: texture_2d<f32>;
+@group(1) @binding(5) var t_snow: texture_2d<f32>;
+@group(1) @binding(6) var s_sampler: sampler;
+
 struct VertexInput {
     @location(0) position: vec3<f32>,
     @location(1) color: vec3<f32>,
     @location(2) normal: vec3<f32>,
+    @location(3) uv: vec2<f32>,
+    @location(4) splat_weights_0: vec4<f32>,
+    @location(5) splat_weights_1: vec2<f32>,
 };
 
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
     @location(0) color: vec3<f32>,
     @location(1) world_normal: vec3<f32>,
+    @location(2) uv: vec2<f32>,
+    @location(3) splat_weights_0: vec4<f32>,
+    @location(4) splat_weights_1: vec2<f32>,
 };
 
 @vertex
@@ -149,6 +181,9 @@ fn vs_main(model: VertexInput) -> VertexOutput {
     out.color = model.color;
     let world_norm = (uniforms.normal_matrix * vec4<f32>(model.normal, 0.0)).xyz;
     out.world_normal = normalize(world_norm);
+    out.uv = model.uv;
+    out.splat_weights_0 = model.splat_weights_0;
+    out.splat_weights_1 = model.splat_weights_1;
     return out;
 }
 
@@ -158,6 +193,26 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         return vec4<f32>(in.color, 1.0);
     }
 
+    var base_color: vec3<f32> = in.color;
+    if (uniforms.is_unlit.y != 0u) {
+        let deep_water_color = textureSample(t_deep_water, s_sampler, in.uv).rgb;
+        let shallow_water_color = textureSample(t_shallow_water, s_sampler, in.uv).rgb;
+        let dirt_color = textureSample(t_dirt, s_sampler, in.uv).rgb;
+        let grass_color = textureSample(t_grass, s_sampler, in.uv).rgb;
+        let rock_color = textureSample(t_rock, s_sampler, in.uv).rgb;
+        let snow_color = textureSample(t_snow, s_sampler, in.uv).rgb;
+        
+        let textured_color = deep_water_color * in.splat_weights_0.x +
+                             shallow_water_color * in.splat_weights_0.y +
+                             dirt_color * in.splat_weights_0.z +
+                             grass_color * in.splat_weights_0.w +
+                             rock_color * in.splat_weights_1.x +
+                             snow_color * in.splat_weights_1.y;
+        
+        let weight_sum = in.splat_weights_0.x + in.splat_weights_0.y + in.splat_weights_0.z + in.splat_weights_0.w + in.splat_weights_1.x + in.splat_weights_1.y;
+        base_color = textured_color + in.color * (1.0 - clamp(weight_sum, 0.0, 1.0));
+    }
+
     let norm = normalize(in.world_normal);
     let light_dir = normalize(uniforms.light_dir.xyz);
     
@@ -165,10 +220,59 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let diff = max(dot(norm, light_dir), 0.0);
     let diffuse = diff * uniforms.light_color.xyz;
     
-    let result = (uniforms.ambient_color.xyz + diffuse) * in.color;
+    let result = (uniforms.ambient_color.xyz + diffuse) * base_color;
     return vec4<f32>(result, 1.0);
 }
 "#;
+
+fn get_terrain_texture_path(filename: &str) -> std::path::PathBuf {
+    let mut path = std::env::current_dir().unwrap();
+    if path.ends_with("src-tauri") {
+        path.pop();
+    }
+    path.join("res").join("terrain").join(filename)
+}
+
+fn load_texture(device: &wgpu::Device, queue: &wgpu::Queue, path: &std::path::Path, label: &str) -> wgpu::TextureView {
+    let img = image::open(path).expect(&format!("Failed to load texture: {:?}", path));
+    let rgba = img.to_rgba8();
+    let dimensions = rgba.dimensions();
+
+    let size = wgpu::Extent3d {
+        width: dimensions.0,
+        height: dimensions.1,
+        depth_or_array_layers: 1,
+    };
+
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8UnormSrgb,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+
+    queue.write_texture(
+        wgpu::ImageCopyTexture {
+            texture: &texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        &rgba,
+        wgpu::ImageDataLayout {
+            offset: 0,
+            bytes_per_row: Some(4 * dimensions.0),
+            rows_per_image: Some(dimensions.1),
+        },
+        size,
+    );
+
+    texture.create_view(&wgpu::TextureViewDescriptor::default())
+}
 
 struct MeshInstance {
     vertex_buffer: wgpu::Buffer,
@@ -244,6 +348,7 @@ pub struct WgpuState {
     terrain_mesh: MeshInstance,
     cube_mesh: MeshInstance,
     light_mesh: MeshInstance,
+    texture_bind_group: wgpu::BindGroup,
 }
 
 impl WgpuState {
@@ -326,9 +431,133 @@ impl WgpuState {
             label: Some("bind_group_layout"),
         });
 
+        let texture_bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 5,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 6,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+            label: Some("texture_bind_group_layout"),
+        });
+
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            address_mode_w: wgpu::AddressMode::Repeat,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+
+        let deep_water_view = load_texture(&device, &queue, &get_terrain_texture_path("deep_water.jpeg"), "deep_water");
+        let shallow_water_view = load_texture(&device, &queue, &get_terrain_texture_path("shallow_water.jpeg"), "shallow_water");
+        let dirt_view = load_texture(&device, &queue, &get_terrain_texture_path("dirt.jpeg"), "dirt");
+        let grass_view = load_texture(&device, &queue, &get_terrain_texture_path("grass.jpeg"), "grass");
+        let rock_view = load_texture(&device, &queue, &get_terrain_texture_path("rock.jpeg"), "rock");
+        let snow_view = load_texture(&device, &queue, &get_terrain_texture_path("snow.jpeg"), "snow");
+
+        let texture_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: &texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&deep_water_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&shallow_water_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&dirt_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&grass_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&rock_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::TextureView(&snow_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+            ],
+            label: Some("texture_bind_group"),
+        });
+
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Render Pipeline Layout"),
-            bind_group_layouts: &[&bind_group_layout],
+            bind_group_layouts: &[&bind_group_layout, &texture_bind_group_layout],
             push_constant_ranges: &[],
         });
 
@@ -398,6 +627,7 @@ impl WgpuState {
             terrain_mesh,
             cube_mesh,
             light_mesh,
+            texture_bind_group,
         }
     }
 
@@ -468,7 +698,7 @@ impl WgpuState {
             light_dir: [light_dir.x, light_dir.y, light_dir.z, 0.0],
             light_color,
             ambient_color,
-            is_unlit: [0; 4],
+            is_unlit: [0, 1, 0, 0], // is_unlit[1] = 1 enables texture splatting
         };
         self.queue.write_buffer(&self.terrain_mesh.uniform_buffer, 0, bytemuck::cast_slice(&[terrain_uniforms]));
 
@@ -550,6 +780,9 @@ impl WgpuState {
             });
 
             render_pass.set_pipeline(&self.render_pipeline);
+
+            // Set texture bind group at group 1 (shared by all meshes in this pipeline layout)
+            render_pass.set_bind_group(1, &self.texture_bind_group, &[]);
 
             // Draw Terrain
             render_pass.set_bind_group(0, &self.terrain_mesh.bind_group, &[]);

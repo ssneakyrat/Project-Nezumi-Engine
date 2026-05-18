@@ -62,10 +62,17 @@ impl TerrainMap {
                     [0.95, 0.95, 0.95] // Snow
                 };
 
+                // UV coordinates with tiling factor 10.0
+                let uv_x = x as f32 / (self.width - 1) as f32 * 10.0;
+                let uv_y = z as f32 / (self.depth - 1) as f32 * 10.0;
+
                 vertices.push(Vertex {
                     position: [pos_x, h, pos_z],
                     color,
                     normal: [0.0, 1.0, 0.0], // Temporary, will compute smooth normals below
+                    uv: [uv_x, uv_y],
+                    splat_weights_0: [0.0, 0.0, 0.0, 0.0], // Computed in second pass below
+                    splat_weights_1: [0.0, 0.0],
                 });
             }
         }
@@ -114,6 +121,76 @@ impl TerrainMap {
         for (i, vert) in vertices.iter_mut().enumerate() {
             let n = normal_sums[i].normalize_or(glam::Vec3::Y);
             vert.normal = [n.x, n.y, n.z];
+
+            // Compute splat weights based on height and slope
+            let h = vert.position[1];
+            let normal_y = vert.normal[1];
+
+            let mut deep_water_w = 0.0;
+            let mut shallow_water_w = 0.0;
+            let mut dirt_w = 0.0;
+            let mut grass_w = 0.0;
+            let mut rock_w = 0.0;
+            let mut snow_w = 0.0;
+
+            if h < -0.5 {
+                // Below -0.5: Deep Water
+                deep_water_w = 1.0;
+            } else if h < 0.0 {
+                // -0.5 to 0.0: transition from Deep Water to Shallow Water
+                let t = (h - (-0.5)) / 0.5;
+                deep_water_w = 1.0 - t;
+                shallow_water_w = t;
+            } else if h < 0.3 {
+                // 0.0 to 0.3: transition from Shallow Water to Dirt
+                let t = (h - 0.0) / 0.3;
+                shallow_water_w = 1.0 - t;
+                dirt_w = t;
+            } else if h < 1.4 {
+                // 0.3 to 1.4: transition from Dirt to Grass
+                if h < 0.5 {
+                    let t = (h - 0.3) / 0.2;
+                    dirt_w = 1.0 - t;
+                    grass_w = t;
+                } else {
+                    grass_w = 1.0;
+                }
+            } else if h < 2.4 {
+                // 1.4 to 2.4: transition from Grass to Rock
+                let t = (h - 1.4) / 1.0;
+                grass_w = 1.0 - t;
+                rock_w = t;
+            } else if h < 2.8 {
+                // 2.4 to 2.8: transition from Rock to Snow
+                let t = (h - 2.4) / 0.4;
+                rock_w = 1.0 - t;
+                snow_w = t;
+            } else {
+                // Above 2.8: Solid Snow
+                snow_w = 1.0;
+            }
+
+            // Factor in slope: steep slopes (normal_y < 0.85) become rock, unless it's underwater
+            if h >= 0.0 {
+                let slope_factor = (0.85 - normal_y).clamp(0.0, 0.2) / 0.2;
+                dirt_w = dirt_w * (1.0 - slope_factor);
+                grass_w = grass_w * (1.0 - slope_factor);
+                snow_w = snow_w * (1.0 - slope_factor);
+                rock_w = rock_w.max(slope_factor);
+            }
+
+            let sum = deep_water_w + shallow_water_w + dirt_w + grass_w + rock_w + snow_w;
+            let (weights_0, weights_1) = if sum > 0.0 {
+                (
+                    [deep_water_w / sum, shallow_water_w / sum, dirt_w / sum, grass_w / sum],
+                    [rock_w / sum, snow_w / sum]
+                )
+            } else {
+                ([0.0, 0.0, 0.0, 0.0], [0.0, 0.0])
+            };
+
+            vert.splat_weights_0 = weights_0;
+            vert.splat_weights_1 = weights_1;
         }
 
         (vertices, indices)

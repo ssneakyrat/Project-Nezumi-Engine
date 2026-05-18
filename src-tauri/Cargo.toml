@@ -28,3 +28,4 @@ bytemuck = { version = "1", features = ["derive"] }
 glam = "0.28"
 tokio = { version = "1", features = ["sync"] }
 noise = "0.9"
+image = { version = "0.25", features = ["jpeg"] }
