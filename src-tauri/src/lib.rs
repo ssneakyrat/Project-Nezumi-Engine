@@ -1,10 +1,15 @@
 mod engine_state;
-mod wgpu_state;
+pub mod mesh;
+pub mod texture;
+pub mod shader;
+pub mod camera;
+pub mod wgpu_state;
+pub mod engine_loop;
 pub mod terrain;
 
 use std::sync::{Arc, Mutex};
 use engine_state::{EngineSharedState, EngineMetrics, EngineInputState};
-use wgpu_state::start_engine_thread;
+use engine_loop::start_engine_thread;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]

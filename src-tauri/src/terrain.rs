@@ -1,5 +1,5 @@
 use noise::{NoiseFn, Perlin};
-use crate::wgpu_state::Vertex;
+use crate::mesh::Vertex;
 
 pub struct TerrainMap {
     pub width: usize,
