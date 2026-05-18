@@ -1,13 +1,118 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import MenuBar from "./components/MenuBar";
 import AboutModal from "./components/AboutModal";
 import DevConsole from "./components/DevConsole";
-import Viewport3D from "./components/Viewport3D";
+import InfoHUD from "./components/InfoHUD";
 import "./App.css";
 
 function App() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isDevConsoleOpen, setIsDevConsoleOpen] = useState(false);
+  const [isInfoHudOpen, setIsInfoHudOpen] = useState(true);
+
+  const keysPressed = useRef({ w: false, s: false, a: false, d: false });
+  const mouseButtons = useRef({ left: false, middle: false });
+
+  const syncInputState = () => {
+    invoke('push_input_state', {
+      keyW: keysPressed.current.w,
+      keyS: keysPressed.current.s,
+      keyA: keysPressed.current.a,
+      keyD: keysPressed.current.d,
+      mouseLeft: mouseButtons.current.left,
+      mouseMiddle: mouseButtons.current.middle,
+      targetFpsCap: 0
+    }).catch(err => console.error("Failed to push input state:", err));
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const key = e.key.toLowerCase();
+      if (['w', 's', 'a', 'd'].includes(key)) {
+        if (!keysPressed.current[key]) {
+          keysPressed.current[key] = true;
+          syncInputState();
+        }
+      }
+    };
+
+    const handleKeyUp = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const key = e.key.toLowerCase();
+      if (['w', 's', 'a', 'd'].includes(key)) {
+        if (keysPressed.current[key]) {
+          keysPressed.current[key] = false;
+          syncInputState();
+        }
+      }
+    };
+
+    const handleMouseDown = (e) => {
+      if (e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .info-hud-container, .info-hud-pill')) return;
+      if (e.button === 0) { // Left click
+        mouseButtons.current.left = true;
+        syncInputState();
+      } else if (e.button === 1) { // Middle click
+        mouseButtons.current.middle = true;
+        syncInputState();
+      }
+    };
+
+    const handleMouseUp = (e) => {
+      if (e.button === 0 && mouseButtons.current.left) {
+        mouseButtons.current.left = false;
+        syncInputState();
+      } else if (e.button === 1 && mouseButtons.current.middle) {
+        mouseButtons.current.middle = false;
+        syncInputState();
+      }
+    };
+
+    const handleMouseMove = (e) => {
+      if (mouseButtons.current.left || mouseButtons.current.middle) {
+        invoke('update_camera_delta', {
+          deltaX: e.movementX,
+          deltaY: e.movementY,
+          scrollDelta: 0.0
+        }).catch(err => console.error("Failed to update camera delta:", err));
+      }
+    };
+
+    const handleWheel = (e) => {
+      if (e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .info-hud-container, .info-hud-pill')) return;
+      invoke('update_camera_delta', {
+        deltaX: 0.0,
+        deltaY: 0.0,
+        scrollDelta: e.deltaY
+      }).catch(err => console.error("Failed to update scroll delta:", err));
+    };
+
+    const handleContextMenu = (e) => {
+      if (!e.target.closest('.menu-bar-container, .dev-console-overlay, .about-modal-overlay, .info-hud-container, .info-hud-pill')) {
+        e.preventDefault(); // Disable right click modal menu on 3D render surface
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    window.addEventListener('contextmenu', handleContextMenu);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('contextmenu', handleContextMenu);
+    };
+  }, []);
 
   return (
     <>
@@ -15,17 +120,17 @@ function App() {
         onOpenAbout={() => setIsAboutOpen(true)} 
         isDevConsoleOpen={isDevConsoleOpen}
         onToggleDevConsole={() => setIsDevConsoleOpen(prev => !prev)}
+        isInfoHudOpen={isInfoHudOpen}
+        onToggleInfoHud={() => setIsInfoHudOpen(prev => !prev)}
       />
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <DevConsole isOpen={isDevConsoleOpen} onClose={() => setIsDevConsoleOpen(false)} />
+      <InfoHUD isOpen={isInfoHudOpen} onToggle={() => setIsInfoHudOpen(prev => !prev)} />
 
       <main className="app-container">
         {/* Background glowing decorative orbs */}
         <div className="orb orb-1"></div>
         <div className="orb orb-2"></div>
-
-        {/* 3D Viewport Card */}
-        <Viewport3D />
       </main>
     </>
   );

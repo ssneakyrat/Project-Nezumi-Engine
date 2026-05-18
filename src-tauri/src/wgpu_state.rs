@@ -299,18 +299,22 @@ impl WgpuState {
         }
     }
 
-    pub fn render(&mut self, rotation_x: f32, rotation_y: f32, rotation_z: f32, zoom: f32) {
+    pub fn render(&mut self, camera_pos: glam::Vec3, camera_yaw: f32, camera_pitch: f32, rotation_x: f32, rotation_y: f32) {
         let aspect = self.config.width as f32 / self.config.height as f32;
         let proj = glam::Mat4::perspective_rh(45.0_f32.to_radians(), aspect, 0.1, 100.0);
+        let forward = glam::Vec3::new(
+            camera_yaw.cos() * camera_pitch.cos(),
+            camera_pitch.sin(),
+            camera_yaw.sin() * camera_pitch.cos(),
+        ).normalize();
         let view = glam::Mat4::look_at_rh(
-            glam::Vec3::new(0.0, 0.0, zoom),
-            glam::Vec3::ZERO,
+            camera_pos,
+            camera_pos + forward,
             glam::Vec3::Y,
         );
         let rot_x = glam::Mat4::from_rotation_x(rotation_x.to_radians());
         let rot_y = glam::Mat4::from_rotation_y(rotation_y.to_radians());
-        let rot_z = glam::Mat4::from_rotation_z(rotation_z.to_radians());
-        let model = rot_x * rot_y * rot_z;
+        let model = rot_x * rot_y;
         let mvp = proj * view * model;
 
         self.queue.write_buffer(&self.uniform_buffer, 0, bytemuck::cast_slice(mvp.as_ref()));
@@ -381,8 +385,11 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
         let mut frame_count = 0;
         let mut sim_rotation_x = 15.0f32;
         let mut sim_rotation_y = 45.0f32;
-        let mut sim_rotation_z = 0.0f32;
         let mut last_sim_time = Instant::now();
+
+        let mut camera_pos = glam::Vec3::new(0.0, 0.0, 3.5);
+        let mut camera_yaw = -90.0f32.to_radians(); // looking along -Z
+        let mut camera_pitch = 0.0f32.to_radians();
 
         let mut current_width = 800;
         let mut current_height = 600;
@@ -390,6 +397,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
             current_width = size.width;
             current_height = size.height;
             wgpu_state.resize(current_width, current_height);
+            shared_state.lock().unwrap().resolution = [current_width, current_height];
         }
 
         while shared_state.lock().unwrap().is_running {
@@ -398,6 +406,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                     current_width = size.width;
                     current_height = size.height;
                     wgpu_state.resize(current_width, current_height);
+                    shared_state.lock().unwrap().resolution = [current_width, current_height];
                 }
             }
 
@@ -406,24 +415,64 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
             let dt = now.duration_since(last_sim_time).as_secs_f32();
             last_sim_time = now;
 
-            let (input_state, target_fps_cap) = {
-                let guard = shared_state.lock().unwrap();
-                (guard.input_state, guard.input_state.target_fps_cap)
+            let (input_state, camera_delta, target_fps_cap) = {
+                let mut guard = shared_state.lock().unwrap();
+                let state = guard.input_state;
+                let delta = guard.camera_delta;
+                // Reset deltas so they are only consumed once per input event
+                guard.camera_delta = crate::engine_state::CameraDelta::default();
+                (state, delta, state.target_fps_cap)
             };
 
-            let zoom = input_state.zoom;
-
-            if input_state.is_playing {
-                sim_rotation_y = (sim_rotation_y + 90.0 * dt) % 360.0;
-                sim_rotation_x = (sim_rotation_x + 45.0 * dt) % 360.0;
-                sim_rotation_z = input_state.rotation_z;
-            } else {
-                sim_rotation_x = input_state.rotation_x;
-                sim_rotation_y = input_state.rotation_y;
-                sim_rotation_z = input_state.rotation_z;
+            // 1. Process rotation (Hold Left Click)
+            if input_state.mouse_left {
+                let rot_speed = 0.005; // radians per pixel
+                camera_yaw += camera_delta.delta_x * rot_speed;
+                camera_pitch -= camera_delta.delta_y * rot_speed;
+                // Clamp pitch to avoid flipping
+                let max_pitch = 89.0f32.to_radians();
+                camera_pitch = camera_pitch.clamp(-max_pitch, max_pitch);
             }
 
-            wgpu_state.render(sim_rotation_x, sim_rotation_y, sim_rotation_z, zoom);
+            // Calculate camera directional vectors
+            let forward = glam::Vec3::new(
+                camera_yaw.cos() * camera_pitch.cos(),
+                camera_pitch.sin(),
+                camera_yaw.sin() * camera_pitch.cos(),
+            ).normalize();
+
+            let right = forward.cross(glam::Vec3::Y).normalize();
+            let up = right.cross(forward).normalize();
+
+            // 2. Process translation (Hold Middle Click)
+            if input_state.mouse_middle {
+                let pan_speed = 0.005; // world units per pixel
+                camera_pos += (-right * camera_delta.delta_x + up * camera_delta.delta_y) * pan_speed;
+            }
+
+            // 3. Process zoom (Mouse Scroll)
+            if camera_delta.scroll_delta != 0.0 {
+                let zoom_speed = 0.002;
+                camera_pos += forward * (-camera_delta.scroll_delta * zoom_speed);
+            }
+
+            // 4. Process WSAD movement
+            let move_speed = 5.0; // world units per second
+            let mut move_dir = glam::Vec3::ZERO;
+            if input_state.key_w { move_dir += forward; }
+            if input_state.key_s { move_dir -= forward; }
+            if input_state.key_d { move_dir += right; }
+            if input_state.key_a { move_dir -= right; }
+
+            if move_dir != glam::Vec3::ZERO {
+                camera_pos += move_dir.normalize() * move_speed * dt;
+            }
+
+            // Hardcoded cube rotation simulation
+            sim_rotation_y = (sim_rotation_y + 90.0 * dt) % 360.0;
+            sim_rotation_x = (sim_rotation_x + 45.0 * dt) % 360.0;
+
+            wgpu_state.render(camera_pos, camera_yaw, camera_pitch, sim_rotation_x, sim_rotation_y);
 
             let render_latency = start_time.elapsed().as_secs_f64() * 1000.0;
 
@@ -440,12 +489,9 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                 let mut guard = shared_state.lock().unwrap();
                 guard.frame_number += 1;
                 guard.last_render_time_ms = render_latency;
+                guard.camera_pos = [camera_pos.x, camera_pos.y, camera_pos.z];
                 if current_fps > 0 {
                     guard.engine_fps = current_fps;
-                }
-                if input_state.is_playing {
-                    guard.input_state.rotation_x = sim_rotation_x;
-                    guard.input_state.rotation_y = sim_rotation_y;
                 }
             }
 

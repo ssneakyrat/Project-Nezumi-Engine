@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "./MenuBar.css";
 
-export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevConsole }) {
+export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevConsole, isInfoHudOpen, onToggleInfoHud }) {
   const [activeMenu, setActiveMenu] = useState(null);
   const menuBarRef = useRef(null);
 
@@ -27,6 +27,18 @@ export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevCons
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onToggleDevConsole]);
+
+  // Global keyboard shortcut for Info HUD (Ctrl+I or F10)
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if ((event.ctrlKey && event.key.toLowerCase() === "i") || event.key === "F10") {
+        event.preventDefault();
+        if (onToggleInfoHud) onToggleInfoHud();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onToggleInfoHud]);
 
   const handleMenuClick = (menuName) => {
     setActiveMenu(activeMenu === menuName ? null : menuName);
@@ -160,6 +172,10 @@ export default function MenuBar({ onOpenAbout, isDevConsoleOpen, onToggleDevCons
               <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleDevConsole); }}>
                 <span>{isDevConsoleOpen ? "Disable Developer Console" : "Enable Developer Console"}</span>
                 <span className="menu-shortcut">Ctrl+~</span>
+              </div>
+              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleInfoHud); }}>
+                <span>{isInfoHudOpen ? "Disable Info HUD" : "Enable Info HUD"}</span>
+                <span className="menu-shortcut">Ctrl+I</span>
               </div>
               <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(handleToggleFullscreen); }}>
                 <span>Toggle Fullscreen</span>

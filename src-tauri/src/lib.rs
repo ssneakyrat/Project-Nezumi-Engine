@@ -18,23 +18,39 @@ fn get_latest_frame(_state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>) -> 
 
 #[tauri::command]
 fn push_input_state(
-    rotation_x: f32,
-    rotation_y: f32,
-    rotation_z: f32,
-    zoom: f32,
-    is_playing: bool,
+    key_w: bool,
+    key_s: bool,
+    key_a: bool,
+    key_d: bool,
+    mouse_left: bool,
+    mouse_middle: bool,
     target_fps_cap: u32,
     state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
 ) -> Result<(), String> {
     let mut guard = state.lock().unwrap();
     guard.input_state = EngineInputState {
-        rotation_x,
-        rotation_y,
-        rotation_z,
-        zoom,
-        is_playing,
+        key_w,
+        key_s,
+        key_a,
+        key_d,
+        mouse_left,
+        mouse_middle,
         target_fps_cap,
     };
+    Ok(())
+}
+
+#[tauri::command]
+fn update_camera_delta(
+    delta_x: f32,
+    delta_y: f32,
+    scroll_delta: f32,
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<(), String> {
+    let mut guard = state.lock().unwrap();
+    guard.camera_delta.delta_x += delta_x;
+    guard.camera_delta.delta_y += delta_y;
+    guard.camera_delta.scroll_delta += scroll_delta;
     Ok(())
 }
 
@@ -45,6 +61,8 @@ fn get_engine_metrics(state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>) ->
         engine_fps: guard.engine_fps,
         frame_number: guard.frame_number,
         render_latency_ms: guard.last_render_time_ms,
+        camera_pos: guard.camera_pos,
+        resolution: guard.resolution,
     })
 }
 
@@ -64,6 +82,7 @@ pub fn run() {
             greet,
             get_latest_frame,
             push_input_state,
+            update_camera_delta,
             get_engine_metrics
         ])
         .run(tauri::generate_context!())
