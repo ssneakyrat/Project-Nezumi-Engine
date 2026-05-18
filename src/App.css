@@ -47,32 +47,6 @@ body {
   position: relative;
 }
 
-/* Background decorative glowing orbs */
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  z-index: 0;
-  opacity: 0.4;
-  animation: floatOrb 10s infinite alternate ease-in-out;
-}
-
-.orb-1 {
-  width: 300px;
-  height: 300px;
-  background: #a855f7;
-  top: -50px;
-  left: -50px;
-}
-
-.orb-2 {
-  width: 400px;
-  height: 400px;
-  background: #ec4899;
-  bottom: -100px;
-  right: -50px;
-  animation-delay: -5s;
-}
 
 /* Glassmorphism Card */
 .glass-card {
@@ -187,14 +161,6 @@ body {
 }
 
 /* Animations */
-@keyframes floatOrb {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  100% {
-    transform: translate(30px, 30px) scale(1.1);
-  }
-}
 
 @keyframes cardAppear {
   to {

@@ -152,9 +152,6 @@ function App() {
       />
 
       <main className="app-container">
-        {/* Background glowing decorative orbs */}
-        <div className="orb orb-1"></div>
-        <div className="orb orb-2"></div>
       </main>
     </>
   );
