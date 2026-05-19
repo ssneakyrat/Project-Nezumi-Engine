@@ -12,7 +12,9 @@ export default function InfoHUD({
   targetFpsCap = 120, 
   onFpsCapChange, 
   vsync = true, 
-  onVsyncChange 
+  onVsyncChange,
+  wireframe = false,
+  onWireframeChange
 }) {
   const { engineFps, engineLatency, resolution, cameraPos } = useEngineMetrics();
 
@@ -49,6 +51,16 @@ export default function InfoHUD({
           activeLabel="ON"
           inactiveLabel="OFF"
           title={vsync ? "VSync Enabled (Locks to Refresh Rate)" : "VSync Disabled (Immediate Presentation)"}
+        />
+      </MetricRow>
+
+      <MetricRow label="Wireframe Overlay">
+        <ToggleSwitch
+          checked={wireframe}
+          onChange={onWireframeChange}
+          activeLabel="ON"
+          inactiveLabel="OFF"
+          title={wireframe ? "Wireframe Overlay Enabled" : "Wireframe Overlay Disabled"}
         />
       </MetricRow>
 

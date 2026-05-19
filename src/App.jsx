@@ -10,6 +10,7 @@ import SceneTreePanel from "./components/SceneTreePanel";
 import InspectorPanel from "./components/InspectorPanel";
 import LoadingModal from "./components/ui/LoadingModal";
 import AssetEditorPanel from "./components/AssetEditorPanel";
+import TerrainEditorPanel from "./components/TerrainEditorPanel";
 import { loadWorkspace, unloadWorkspace } from "./utils/workspaceLoader";
 import "./App.css";
 
@@ -20,9 +21,11 @@ function App() {
   const [isInfoHudOpen, setIsInfoHudOpen] = useState(false);
   const [isSceneTreeOpen, setIsSceneTreeOpen] = useState(true);
   const [isInspectorOpen, setIsInspectorOpen] = useState(true);
+  const [isTerrainEditorOpen, setIsTerrainEditorOpen] = useState(true);
 
   const [targetFpsCap, setTargetFpsCap] = useState(120); // 120 FPS default
   const [vsync, setVsync] = useState(true); // VSync ON default
+  const [wireframe, setWireframe] = useState(false); // Wireframe overlay OFF default
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadingTitle, setLoadingTitle] = useState("Loading Workspace");
@@ -64,10 +67,12 @@ function App() {
         setIsSceneTreeOpen(false);
         setIsInspectorOpen(false);
         setIsInfoHudOpen(false);
+        setIsTerrainEditorOpen(true);
       } else if (selected === "assets") {
         setIsSceneTreeOpen(false);
         setIsInspectorOpen(false);
         setIsInfoHudOpen(false);
+        setIsTerrainEditorOpen(false);
       }
       setIsLoading(false);
     }
@@ -75,7 +80,7 @@ function App() {
 
   const keysPressed = useRef({ w: false, s: false, a: false, d: false });
   const mouseButtons = useRef({ left: false, middle: false });
-  const perfSettings = useRef({ targetFpsCap: 120, vsync: true });
+  const perfSettings = useRef({ targetFpsCap: 120, vsync: true, wireframe: false });
 
   const syncInputState = () => {
     invoke('push_input_state', {
@@ -86,7 +91,8 @@ function App() {
       mouseLeft: mouseButtons.current.left,
       mouseMiddle: mouseButtons.current.middle,
       targetFpsCap: perfSettings.current.targetFpsCap,
-      vsync: perfSettings.current.vsync
+      vsync: perfSettings.current.vsync,
+      wireframe: perfSettings.current.wireframe
     }).catch(err => console.error("Failed to push input state:", err));
   };
 
@@ -99,6 +105,12 @@ function App() {
   const handleVsyncChange = (newVsync) => {
     setVsync(newVsync);
     perfSettings.current.vsync = newVsync;
+    syncInputState();
+  };
+
+  const handleWireframeChange = (newWireframe) => {
+    setWireframe(newWireframe);
+    perfSettings.current.wireframe = newWireframe;
     syncInputState();
   };
 
@@ -214,6 +226,8 @@ function App() {
         onToggleSceneTree={() => setIsSceneTreeOpen(prev => !prev)}
         isInspectorOpen={isInspectorOpen}
         onToggleInspector={() => setIsInspectorOpen(prev => !prev)}
+        isTerrainEditorOpen={isTerrainEditorOpen}
+        onToggleTerrainEditor={() => setIsTerrainEditorOpen(prev => !prev)}
       />
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <DevConsole isOpen={isDevConsoleOpen} onClose={() => setIsDevConsoleOpen(false)} />
@@ -228,6 +242,8 @@ function App() {
           onFpsCapChange={handleFpsCapChange}
           vsync={vsync}
           onVsyncChange={handleVsyncChange}
+          wireframe={wireframe}
+          onWireframeChange={handleWireframeChange}
         />
       )}
 
@@ -239,9 +255,7 @@ function App() {
       )}
 
       {workspace === "terrain" && (
-        <div className="terrain-workspace-overlay">
-          <div className="terrain-workspace-badge">🏔️ Terrain Editor Workspace (Placeholder)</div>
-        </div>
+        <TerrainEditorPanel isOpen={isTerrainEditorOpen} onToggle={() => setIsTerrainEditorOpen(prev => !prev)} />
       )}
 
       {workspace === "assets" && (

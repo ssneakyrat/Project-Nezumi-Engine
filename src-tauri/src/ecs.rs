@@ -97,6 +97,11 @@ impl Default for Script {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TerrainLayers {
+    pub layers: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Entity {
     pub id: EntityId,
     pub name: String,
@@ -106,6 +111,8 @@ pub struct Entity {
     pub mesh_renderer: Option<MeshRenderer>,
     pub animation: Option<Animation>,
     pub script: Option<Script>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub terrain_layers: Option<TerrainLayers>,
 }
 
 impl Entity {
@@ -119,6 +126,7 @@ impl Entity {
             mesh_renderer: None,
             animation: None,
             script: None,
+            terrain_layers: None,
         }
     }
 }

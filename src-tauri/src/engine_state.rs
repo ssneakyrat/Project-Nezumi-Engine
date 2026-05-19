@@ -11,6 +11,7 @@ pub struct EngineInputState {
     pub mouse_middle: bool,
     pub target_fps_cap: u32, // 0 means uncapped
     pub vsync: bool,
+    pub wireframe: bool,
 }
 
 impl Default for EngineInputState {
@@ -24,6 +25,7 @@ impl Default for EngineInputState {
             mouse_middle: false,
             target_fps_cap: 120, // 120 FPS by default
             vsync: true, // VSync ON by default
+            wireframe: false,
         }
     }
 }
@@ -42,6 +44,8 @@ pub struct EngineMetrics {
     pub render_latency_ms: f64,
     pub camera_pos: [f32; 3],
     pub resolution: [u32; 2],
+    pub terrain_width: u32,
+    pub terrain_depth: u32,
 }
 
 pub struct EngineSharedState {
@@ -58,6 +62,9 @@ pub struct EngineSharedState {
     pub unload_assets: bool,
     pub loading_assets: bool,
     pub asset_loading_stage: String,
+    pub terrain_width: u32,
+    pub terrain_depth: u32,
+    pub regenerate_terrain: Option<(usize, usize)>,
 }
 
 impl EngineSharedState {
@@ -76,6 +83,10 @@ impl EngineSharedState {
             unload_assets: false,
             loading_assets: false,
             asset_loading_stage: String::new(),
+            terrain_width: 50,
+            terrain_depth: 50,
+            regenerate_terrain: None,
         }
     }
 }
+

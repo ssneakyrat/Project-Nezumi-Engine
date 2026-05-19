@@ -13,7 +13,7 @@ pub mod asset;
 use std::sync::{Arc, Mutex};
 use engine_state::{EngineSharedState, EngineMetrics, EngineInputState};
 use engine_loop::start_engine_thread;
-use ecs::{SceneWorld, MeshType, Transform, Material, DirectionalLight, Animation, Script};
+use ecs::{SceneWorld, MeshType, Transform, Material, DirectionalLight, Animation, Script, TerrainLayers};
 use uuid::Uuid;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -37,6 +37,7 @@ fn push_input_state(
     mouse_middle: bool,
     target_fps_cap: u32,
     vsync: bool,
+    wireframe: bool,
     state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
 ) -> Result<(), String> {
     let mut guard = state.lock().unwrap();
@@ -49,7 +50,19 @@ fn push_input_state(
         mouse_middle,
         target_fps_cap,
         vsync,
+        wireframe,
     };
+    Ok(())
+}
+
+#[tauri::command]
+fn generate_flat_terrain(
+    width: usize,
+    depth: usize,
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<(), String> {
+    let mut guard = state.lock().unwrap();
+    guard.regenerate_terrain = Some((width, depth));
     Ok(())
 }
 
@@ -76,6 +89,8 @@ fn get_engine_metrics(state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>) ->
         render_latency_ms: guard.last_render_time_ms,
         camera_pos: guard.camera_pos,
         resolution: guard.resolution,
+        terrain_width: guard.terrain_width,
+        terrain_depth: guard.terrain_depth,
     })
 }
 
@@ -120,6 +135,12 @@ fn update_component(
             "script" => {
                 if let Ok(val) = serde_json::from_value::<Script>(data) {
                     entity.script = Some(val);
+                }
+            }
+            "terrain_layers" => {
+                if let Ok(val) = serde_json::from_value::<TerrainLayers>(data) {
+                    entity.terrain_layers = Some(val);
+                    guard.reload_assets = true;
                 }
             }
             _ => return Err(format!("Unknown component: {}", component)),
@@ -319,12 +340,18 @@ fn unpack_assets() -> Result<(), String> {
 fn preview_asset_base64(path: String) -> Result<String, String> {
     let root = get_project_root();
     let pak_path = root.join("assets.pak");
-    if !pak_path.exists() {
-        return Err("Package 'assets.pak' does not exist".to_string());
-    }
     
-    let pack = asset::AssetPack::load(&pak_path)?;
-    let data = pack.read_asset(&path)?;
+    let data = if pak_path.exists() {
+        let pack = asset::AssetPack::load(&pak_path)?;
+        pack.read_asset(&path)?
+    } else {
+        let loose_path = root.join("res").join(&path);
+        if loose_path.exists() {
+            std::fs::read(&loose_path).map_err(|e| e.to_string())?
+        } else {
+            return Err(format!("Asset not found in pack or loose files: {}", path));
+        }
+    };
     
     let mime = if path.ends_with(".jpeg") || path.ends_with(".jpg") {
         "image/jpeg"
@@ -367,7 +394,8 @@ pub fn run() {
             get_loose_assets,
             pack_assets,
             unpack_assets,
-            preview_asset_base64
+            preview_asset_base64,
+            generate_flat_terrain
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

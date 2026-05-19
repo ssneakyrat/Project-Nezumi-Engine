@@ -8,7 +8,9 @@ export function EngineProvider({ children }) {
     engineFps: 0,
     engineLatency: 0,
     resolution: [1280, 720],
-    cameraPos: [0.0, 0.0, 3.5]
+    cameraPos: [0.0, 0.0, 3.5],
+    terrainWidth: 50,
+    terrainDepth: 50
   });
 
   useEffect(() => {
@@ -20,7 +22,9 @@ export function EngineProvider({ children }) {
             engineFps: data.engine_fps || 0,
             engineLatency: Math.round((data.render_latency_ms || 0) * 10) / 10,
             resolution: data.resolution || [1280, 720],
-            cameraPos: data.camera_pos || [0.0, 0.0, 3.5]
+            cameraPos: data.camera_pos || [0.0, 0.0, 3.5],
+            terrainWidth: data.terrain_width || 50,
+            terrainDepth: data.terrain_depth || 50
           });
         }
       } catch (err) {

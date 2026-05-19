@@ -97,8 +97,13 @@ pub fn load_texture_from_pack_or_file(
     label: &str,
     asset_pack: &Option<AssetPack>,
 ) -> wgpu::TextureView {
+    let internal_path = if filename.starts_with("terrain/") {
+        filename.to_string()
+    } else {
+        format!("terrain/{}", filename)
+    };
+
     if let Some(pack) = asset_pack {
-        let internal_path = format!("terrain/{}", filename);
         match pack.read_asset(&internal_path) {
             Ok(bytes) => {
                 println!("Loaded texture '{}' (UUID: {}) from package", filename, 
@@ -106,12 +111,17 @@ pub fn load_texture_from_pack_or_file(
                 return load_texture_from_memory(device, queue, &bytes, label);
             }
             Err(e) => {
-                eprintln!("Failed to read '{}' from package: {}, falling back to loose files", filename, e);
+                eprintln!("Failed to read '{}' from package: {}, falling back to loose files", internal_path, e);
             }
         }
     }
 
-    let loose_path = get_terrain_texture_path(filename);
+    let clean_filename = if filename.starts_with("terrain/") {
+        filename.strip_prefix("terrain/").unwrap()
+    } else {
+        filename
+    };
+    let loose_path = get_terrain_texture_path(clean_filename);
     load_texture(device, queue, &loose_path, label)
 }
 

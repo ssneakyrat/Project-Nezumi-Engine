@@ -14,6 +14,7 @@ pub struct WgpuState {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     render_pipeline: wgpu::RenderPipeline,
+    wireframe_pipeline: wgpu::RenderPipeline,
     depth_texture: wgpu::Texture,
     present_modes: Vec<wgpu::PresentMode>,
     bind_group_layout: wgpu::BindGroupLayout,
@@ -44,7 +45,7 @@ impl WgpuState {
 
         let (device, queue) = pollster::block_on(adapter.request_device(
             &wgpu::DeviceDescriptor {
-                required_features: wgpu::Features::empty(),
+                required_features: wgpu::Features::POLYGON_MODE_LINE,
                 required_limits: wgpu::Limits::default(),
                 memory_hints: wgpu::MemoryHints::default(),
                 label: None,
@@ -188,14 +189,14 @@ impl WgpuState {
             ..Default::default()
         });
 
-        // Initialize with solid black 1x1 placeholder views to avoid loading textures during startup selection screen
-        let black_color = [0, 0, 0, 255];
-        let deep_water_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
-        let shallow_water_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
-        let dirt_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
-        let grass_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
-        let rock_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
-        let snow_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
+        // Initialize with solid white 1x1 placeholder views to avoid loading textures during startup selection screen
+        let white_color = [255, 255, 255, 255];
+        let deep_water_view = crate::texture::create_solid_color_texture(&device, &queue, white_color, "placeholder_white");
+        let shallow_water_view = crate::texture::create_solid_color_texture(&device, &queue, white_color, "placeholder_white");
+        let dirt_view = crate::texture::create_solid_color_texture(&device, &queue, white_color, "placeholder_white");
+        let grass_view = crate::texture::create_solid_color_texture(&device, &queue, white_color, "placeholder_white");
+        let rock_view = crate::texture::create_solid_color_texture(&device, &queue, white_color, "placeholder_white");
+        let snow_view = crate::texture::create_solid_color_texture(&device, &queue, white_color, "placeholder_white");
 
         let texture_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             layout: &texture_bind_group_layout,
@@ -282,6 +283,54 @@ impl WgpuState {
             cache: None,
         });
 
+        let wireframe_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Wireframe Pipeline"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: "vs_main",
+                buffers: &[Vertex::desc()],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: "fs_main",
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: config.format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: None,
+                unclipped_depth: false,
+                polygon_mode: wgpu::PolygonMode::Line,
+                conservative: false,
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: false,
+                depth_compare: wgpu::CompareFunction::LessEqual,
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState {
+                    constant: -2,
+                    slope_scale: -2.0,
+                    clamp: 0.0,
+                },
+            }),
+            multisample: wgpu::MultisampleState {
+                count: 1,
+                mask: !0,
+                alpha_to_coverage_enabled: false,
+            },
+            multiview: None,
+            cache: None,
+        });
+
         // Generate Terrain Mesh (50x50 grid, 0.6 scale)
         let terrain_map = TerrainMap::generate(50, 50, 0.6);
         let (terrain_vertices, terrain_indices) = terrain_map.generate_mesh();
@@ -292,6 +341,7 @@ impl WgpuState {
             queue,
             config,
             render_pipeline,
+            wireframe_pipeline,
             depth_texture,
             present_modes: caps.present_modes,
             bind_group_layout,
@@ -305,7 +355,7 @@ impl WgpuState {
         }
     }
 
-    pub fn reload_assets<F>(&mut self, mut on_progress: F) 
+    pub fn reload_assets<F>(&mut self, world: &SceneWorld, mut on_progress: F) 
     where 
         F: FnMut(&str) 
     {
@@ -331,45 +381,71 @@ impl WgpuState {
             println!("No assets.pak found on reload; using loose files.");
         }
 
-        on_progress("Loading deep_water.jpeg...");
-        let deep_water_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "deep_water.jpeg", "deep_water", &self.asset_pack);
-        on_progress("Loading shallow_water.jpeg...");
-        let shallow_water_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "shallow_water.jpeg", "shallow_water", &self.asset_pack);
-        on_progress("Loading dirt.jpeg...");
-        let dirt_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "dirt.jpeg", "dirt", &self.asset_pack);
-        on_progress("Loading grass.jpeg...");
-        let grass_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "grass.jpeg", "grass", &self.asset_pack);
-        on_progress("Loading rock.jpeg...");
-        let rock_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "rock.jpeg", "rock", &self.asset_pack);
-        on_progress("Loading snow.jpeg...");
-        let snow_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "snow.jpeg", "snow", &self.asset_pack);
+        // Find terrain layers in the world
+        let mut layers = Vec::new();
+        for entity in world.entities.values() {
+            if let Some(mr) = &entity.mesh_renderer {
+                if mr.mesh_type == MeshType::Terrain {
+                    if let Some(tl) = &entity.terrain_layers {
+                        layers = tl.layers.clone();
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Load or create textures for 6 slots
+        let mut views = Vec::new();
+        for i in 0..6 {
+            if i < layers.len() && !layers[i].trim().is_empty() {
+                let filename = &layers[i];
+                on_progress(&format!("Loading terrain layer {}: {}...", i, filename));
+                let view = crate::texture::load_texture_from_pack_or_file(
+                    &self.device, 
+                    &self.queue, 
+                    filename, 
+                    &format!("terrain_layer_{}", i), 
+                    &self.asset_pack
+                );
+                views.push(view);
+            } else {
+                on_progress(&format!("Initializing terrain layer {} as white placeholder...", i));
+                let white_view = crate::texture::create_solid_color_texture(
+                    &self.device, 
+                    &self.queue, 
+                    [255, 255, 255, 255], 
+                    &format!("placeholder_white_{}", i)
+                );
+                views.push(white_view);
+            }
+        }
 
         self.texture_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             layout: &self.texture_bind_group_layout,
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&deep_water_view),
+                    resource: wgpu::BindingResource::TextureView(&views[0]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&shallow_water_view),
+                    resource: wgpu::BindingResource::TextureView(&views[1]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&dirt_view),
+                    resource: wgpu::BindingResource::TextureView(&views[2]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&grass_view),
+                    resource: wgpu::BindingResource::TextureView(&views[3]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 4,
-                    resource: wgpu::BindingResource::TextureView(&rock_view),
+                    resource: wgpu::BindingResource::TextureView(&views[4]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 5,
-                    resource: wgpu::BindingResource::TextureView(&snow_view),
+                    resource: wgpu::BindingResource::TextureView(&views[5]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 6,
@@ -382,14 +458,14 @@ impl WgpuState {
 
     pub fn unload_assets_to_placeholder(&mut self) {
         self.asset_pack = None;
-        let black_color = [0, 0, 0, 255];
+        let white_color = [255, 255, 255, 255];
         
-        let deep_water_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
-        let shallow_water_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
-        let dirt_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
-        let grass_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
-        let rock_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
-        let snow_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
+        let deep_water_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, white_color, "placeholder_white");
+        let shallow_water_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, white_color, "placeholder_white");
+        let dirt_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, white_color, "placeholder_white");
+        let grass_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, white_color, "placeholder_white");
+        let rock_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, white_color, "placeholder_white");
+        let snow_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, white_color, "placeholder_white");
 
         self.texture_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             layout: &self.texture_bind_group_layout,
@@ -534,7 +610,23 @@ impl WgpuState {
         }
     }
 
-    pub fn render_scene(&mut self) {
+    pub fn regenerate_terrain(&mut self, width: usize, depth: usize, world: &SceneWorld) {
+        let terrain_map = TerrainMap::generate_flat(width, depth, 0.6);
+        let (vertices, indices) = terrain_map.generate_mesh();
+        self.terrain_vertices = vertices;
+        self.terrain_indices = indices;
+
+        // Evict existing terrain mesh instances so they will be rebuilt next frame in update_scene
+        for (id, entity) in &world.entities {
+            if let Some(mr) = &entity.mesh_renderer {
+                if mr.mesh_type == MeshType::Terrain {
+                    self.mesh_instances.remove(id);
+                }
+            }
+        }
+    }
+
+    pub fn render_scene(&mut self, show_wireframe: bool) {
         let output = match self.surface.get_current_texture() {
             Ok(texture) => texture,
             Err(wgpu::SurfaceError::Outdated) | Err(wgpu::SurfaceError::Lost) => {
@@ -590,6 +682,16 @@ impl WgpuState {
                 render_pass.set_vertex_buffer(0, mesh_inst.vertex_buffer.slice(..));
                 render_pass.set_index_buffer(mesh_inst.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
                 render_pass.draw_indexed(0..mesh_inst.index_count, 0, 0..1);
+            }
+
+            if show_wireframe {
+                render_pass.set_pipeline(&self.wireframe_pipeline);
+                for mesh_inst in self.mesh_instances.values() {
+                    render_pass.set_bind_group(0, &mesh_inst.bind_group, &[]);
+                    render_pass.set_vertex_buffer(0, mesh_inst.vertex_buffer.slice(..));
+                    render_pass.set_index_buffer(mesh_inst.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+                    render_pass.draw_indexed(0..mesh_inst.index_count, 0, 0..1);
+                }
             }
         }
 

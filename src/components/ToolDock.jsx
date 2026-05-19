@@ -9,7 +9,9 @@ export default function ToolDock({
   isSceneTreeOpen,
   onToggleSceneTree,
   isInspectorOpen,
-  onToggleInspector
+  onToggleInspector,
+  isTerrainEditorOpen,
+  onToggleTerrainEditor
 }) {
   const { engineFps } = useEngineMetrics();
 
@@ -73,6 +75,17 @@ export default function ToolDock({
           >
             <span className="dock-btn-icon">📊</span>
             <span className="dock-btn-label">HUD</span>
+          </button>
+
+          {/* Terrain Editor Toggle */}
+          <button
+            className={`nezumi-dock-btn ${isTerrainEditorOpen ? 'active' : ''}`}
+            onClick={onToggleTerrainEditor}
+            title={`${isTerrainEditorOpen ? 'Close' : 'Open'} Terrain Editor Panel`}
+            type="button"
+          >
+            <span className="dock-btn-icon">🏔️</span>
+            <span className="dock-btn-label">Editor</span>
           </button>
 
           <div className="nezumi-dock-separator"></div>

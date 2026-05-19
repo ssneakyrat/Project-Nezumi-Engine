@@ -33,6 +33,11 @@ impl TerrainMap {
         Self { width, depth, scale, heights }
     }
 
+    pub fn generate_flat(width: usize, depth: usize, scale: f32) -> Self {
+        let heights = vec![0.0; width * depth];
+        Self { width, depth, scale, heights }
+    }
+
     pub fn get_height(&self, x: usize, z: usize) -> f32 {
         self.heights[z * self.width + x]
     }

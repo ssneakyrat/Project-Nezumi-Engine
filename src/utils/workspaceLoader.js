@@ -40,13 +40,32 @@ export async function loadWorkspace(workspaceType, onStatusChange) {
     
     onStatusChange("Workspace ready.");
   } else if (workspaceType === "terrain") {
-    // Empty script / placeholder load for Terrain Editor
+    onStatusChange("Connecting to engine instance...");
+    await new Promise(resolve => setTimeout(resolve, 200));
+
     onStatusChange("Initializing Terrain Editor workspace...");
-    await new Promise(resolve => setTimeout(resolve, 400));
-    
-    onStatusChange("Configuring empty landscape buffers...");
-    await new Promise(resolve => setTimeout(resolve, 400));
-    
+    try {
+      await invoke("load_workspace_scene");
+    } catch (err) {
+      console.warn("Tauri invoke load_workspace_scene not available:", err);
+    }
+
+    // Wait for textures to finish loading
+    let loading = true;
+    while (loading) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      try {
+        const [isLoadingAssets, stage] = await invoke("get_asset_loading_status");
+        loading = isLoadingAssets;
+        if (loading && stage) {
+          onStatusChange(`Textures: ${stage}`);
+        }
+      } catch (err) {
+        console.warn("Failed to poll status:", err);
+        loading = false;
+      }
+    }
+
     onStatusChange("Workspace ready.");
   } else if (workspaceType === "assets") {
     onStatusChange("Initializing Asset Editor workspace...");
@@ -84,10 +103,13 @@ export async function unloadWorkspace(workspaceType, onStatusChange) {
     
     onStatusChange("Resources released.");
   } else if (workspaceType === "terrain") {
-    // Empty placeholder unload for Terrain Editor
-    onStatusChange("Releasing Terrain variables...");
-    await new Promise(resolve => setTimeout(resolve, 400));
-    
+    onStatusChange("Clearing WGPU mesh instances...");
+    try {
+      await invoke("unload_workspace_scene");
+    } catch (err) {
+      console.warn("Tauri invoke unload_workspace_scene not available:", err);
+    }
+    await new Promise(resolve => setTimeout(resolve, 250));
     onStatusChange("Resources released.");
   } else if (workspaceType === "assets") {
     onStatusChange("Unmounting Asset database caches...");

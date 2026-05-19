@@ -45,7 +45,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
             last_sim_time = now;
             total_sim_time += dt;
 
-            let (input_state, camera_delta, target_fps_cap, reload_requested, unload_requested) = {
+            let (input_state, camera_delta, target_fps_cap, reload_requested, unload_requested, regen_req) = {
                 let mut guard = shared_state.lock().unwrap();
                 let state = guard.input_state;
                 let delta = guard.camera_delta;
@@ -59,6 +59,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                 if unload_req {
                     guard.unload_assets = false;
                 }
+                let regen_req = guard.regenerate_terrain.take();
 
                 // Animate ECS entities & Run Rhai Scripts
                 for entity in guard.world.entities.values_mut() {
@@ -100,13 +101,24 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                     }
                 }
 
-                (state, delta, state.target_fps_cap, reload_req, unload_req)
+                (state, delta, state.target_fps_cap, reload_req, unload_req, regen_req)
             };
+
+            if let Some((w, d)) = regen_req {
+                let mut guard = shared_state.lock().unwrap();
+                guard.terrain_width = w as u32;
+                guard.terrain_depth = d as u32;
+                wgpu_state.regenerate_terrain(w, d, &guard.world);
+            }
 
             if reload_requested {
                 println!("Engine thread: Reloading asset pack and refreshing textures...");
                 let shared_state_clone = shared_state.clone();
-                wgpu_state.reload_assets(move |stage| {
+                let world_copy = {
+                    let guard = shared_state.lock().unwrap();
+                    guard.world.clone()
+                };
+                wgpu_state.reload_assets(&world_copy, move |stage| {
                     let mut guard = shared_state_clone.lock().unwrap();
                     guard.asset_loading_stage = stage.to_string();
                 });
@@ -133,7 +145,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                 wgpu_state.update_scene(&camera, &guard.world);
             }
 
-            wgpu_state.render_scene();
+            wgpu_state.render_scene(input_state.wireframe);
 
             let render_latency = start_time.elapsed().as_secs_f64() * 1000.0;
 
