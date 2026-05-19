@@ -79,6 +79,12 @@
   color: #f87171;
 }
 
+.menu-dropdown-item.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .menu-shortcut {
   font-size: 0.75rem;
   color: var(--text-secondary, #94a3b8);
@@ -111,3 +117,39 @@
     transform: scale(1) translateY(0);
   }
 }
+
+.menu-bar-workspace-btn {
+  background: var(--btn-bg);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+  outline: none;
+}
+
+.menu-bar-workspace-btn:hover {
+  background: var(--btn-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(168, 85, 247, 0.45);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.menu-bar-workspace-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(168, 85, 247, 0.25);
+}
+
+.workspace-btn-icon {
+  font-size: 0.9rem;
+}
+

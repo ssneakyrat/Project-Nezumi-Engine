@@ -1,0 +1,74 @@
+import { invoke } from "@tauri-apps/api/core";
+
+/**
+ * Reusable workspace loader helper.
+ * Simulates detailed asset loading stages, triggers backend IPC commands, and reports progress.
+ * 
+ * @param {string} workspaceType - The workspace type ('scene', 'terrain', etc.)
+ * @param {function} onStatusChange - Callback function to update status labels in the UI
+ */
+export async function loadWorkspace(workspaceType, onStatusChange) {
+  if (workspaceType === "scene") {
+    onStatusChange("Connecting to engine instance...");
+    await new Promise(resolve => setTimeout(resolve, 350));
+    
+    onStatusChange("Initializing ECS Scene World...");
+    try {
+      await invoke("load_workspace_scene");
+    } catch (err) {
+      console.warn("Tauri invoke load_workspace_scene not available:", err);
+    }
+    await new Promise(resolve => setTimeout(resolve, 450));
+    
+    onStatusChange("Rebuilding terrain and primitive meshes...");
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    onStatusChange("Workspace ready.");
+  } else if (workspaceType === "terrain") {
+    // Empty script / placeholder load for Terrain Editor
+    onStatusChange("Initializing Terrain Editor workspace...");
+    await new Promise(resolve => setTimeout(resolve, 400));
+    
+    onStatusChange("Configuring empty landscape buffers...");
+    await new Promise(resolve => setTimeout(resolve, 400));
+    
+    onStatusChange("Workspace ready.");
+  } else {
+    onStatusChange("Mounting workspace...");
+    await new Promise(resolve => setTimeout(resolve, 500));
+    onStatusChange("Workspace ready.");
+  }
+}
+
+/**
+ * Reusable workspace unloader helper.
+ * 
+ * @param {string} workspaceType - The workspace type ('scene', 'terrain', etc.)
+ * @param {function} onStatusChange - Callback function to update status labels in the UI
+ */
+export async function unloadWorkspace(workspaceType, onStatusChange) {
+  if (workspaceType === "scene") {
+    onStatusChange("Tearing down scene components...");
+    await new Promise(resolve => setTimeout(resolve, 250));
+    
+    onStatusChange("Clearing WGPU mesh instances...");
+    try {
+      await invoke("unload_workspace_scene");
+    } catch (err) {
+      console.warn("Tauri invoke unload_workspace_scene not available:", err);
+    }
+    await new Promise(resolve => setTimeout(resolve, 350));
+    
+    onStatusChange("Resources released.");
+  } else if (workspaceType === "terrain") {
+    // Empty placeholder unload for Terrain Editor
+    onStatusChange("Releasing Terrain variables...");
+    await new Promise(resolve => setTimeout(resolve, 400));
+    
+    onStatusChange("Resources released.");
+  } else {
+    onStatusChange("Unmounting workspace resources...");
+    await new Promise(resolve => setTimeout(resolve, 500));
+    onStatusChange("Resources released.");
+  }
+}

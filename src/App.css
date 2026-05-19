@@ -178,3 +178,28 @@ body {
     box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
   }
 }
+
+/* Terrain workspace placeholder HUD */
+.terrain-workspace-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+  text-align: center;
+}
+
+.terrain-workspace-badge {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1rem 2rem;
+  border-radius: 16px;
+  backdrop-filter: blur(8px);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+  animation: cardAppear 0.8s ease-out forwards;
+}

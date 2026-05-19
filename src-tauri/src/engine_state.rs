@@ -67,7 +67,7 @@ impl EngineSharedState {
             camera_pos: [0.0, 0.0, 3.5],
             resolution: [1280, 720],
             is_running: true,
-            world: SceneWorld::new(),
+            world: SceneWorld { entities: std::collections::HashMap::new() },
         }
     }
 }

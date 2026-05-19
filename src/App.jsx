@@ -8,9 +8,12 @@ import InfoHUD from "./components/InfoHUD";
 import ToolDock from "./components/ToolDock";
 import SceneTreePanel from "./components/SceneTreePanel";
 import InspectorPanel from "./components/InspectorPanel";
+import LoadingModal from "./components/ui/LoadingModal";
+import { loadWorkspace, unloadWorkspace } from "./utils/workspaceLoader";
 import "./App.css";
 
 function App() {
+  const [workspace, setWorkspace] = useState("select");
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isDevConsoleOpen, setIsDevConsoleOpen] = useState(false);
   const [isInfoHudOpen, setIsInfoHudOpen] = useState(false);
@@ -19,6 +22,51 @@ function App() {
 
   const [targetFpsCap, setTargetFpsCap] = useState(120); // 120 FPS default
   const [vsync, setVsync] = useState(true); // VSync ON default
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingTitle, setLoadingTitle] = useState("Loading Workspace");
+  const [loadingStatus, setLoadingStatus] = useState("Preparing...");
+
+  const handleSelectWorkspace = async (selected) => {
+    // Exiting current workspace
+    if (selected === "select" && workspace !== "select") {
+      setIsLoading(true);
+      setLoadingTitle("Tearing Down Workspace");
+      try {
+        await unloadWorkspace(workspace, setLoadingStatus);
+      } catch (err) {
+        console.error("Failed to unload workspace:", err);
+      }
+      setWorkspace("select");
+      setIsSceneTreeOpen(false);
+      setIsInspectorOpen(false);
+      setIsInfoHudOpen(false);
+      setIsLoading(false);
+      return;
+    }
+
+    // Entering a new workspace
+    if (selected !== "select") {
+      setIsLoading(true);
+      setLoadingTitle(selected === "scene" ? "Loading Scene Editor" : "Loading Terrain Editor");
+      try {
+        await loadWorkspace(selected, setLoadingStatus);
+      } catch (err) {
+        console.error("Failed to load workspace:", err);
+      }
+      setWorkspace(selected);
+      if (selected === "scene") {
+        setIsSceneTreeOpen(true);
+        setIsInspectorOpen(true);
+        setIsInfoHudOpen(false);
+      } else if (selected === "terrain") {
+        setIsSceneTreeOpen(false);
+        setIsInspectorOpen(false);
+        setIsInfoHudOpen(false);
+      }
+      setIsLoading(false);
+    }
+  };
 
   const keysPressed = useRef({ w: false, s: false, a: false, d: false });
   const mouseButtons = useRef({ left: false, middle: false });
@@ -138,8 +186,10 @@ function App() {
   }, []);
 
   return (
-    <SceneProvider>
+    <SceneProvider key={workspace}>
       <MenuBar 
+        workspace={workspace}
+        onSelectWorkspace={handleSelectWorkspace}
         onOpenAbout={() => setIsAboutOpen(true)} 
         isDevConsoleOpen={isDevConsoleOpen}
         onToggleDevConsole={() => setIsDevConsoleOpen(prev => !prev)}
@@ -151,6 +201,8 @@ function App() {
         onToggleInspector={() => setIsInspectorOpen(prev => !prev)}
       />
       <ToolDock
+        workspace={workspace}
+        onSelectWorkspace={handleSelectWorkspace}
         isInfoHudOpen={isInfoHudOpen}
         onToggleInfoHud={() => setIsInfoHudOpen(prev => !prev)}
         isSceneTreeOpen={isSceneTreeOpen}
@@ -160,16 +212,32 @@ function App() {
       />
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <DevConsole isOpen={isDevConsoleOpen} onClose={() => setIsDevConsoleOpen(false)} />
-      <InfoHUD 
-        isOpen={isInfoHudOpen} 
-        onToggle={() => setIsInfoHudOpen(prev => !prev)} 
-        targetFpsCap={targetFpsCap}
-        onFpsCapChange={handleFpsCapChange}
-        vsync={vsync}
-        onVsyncChange={handleVsyncChange}
-      />
-      <SceneTreePanel isOpen={isSceneTreeOpen} onToggle={() => setIsSceneTreeOpen(prev => !prev)} />
-      <InspectorPanel isOpen={isInspectorOpen} onToggle={() => setIsInspectorOpen(prev => !prev)} />
+      <LoadingModal isOpen={isLoading} title={loadingTitle} statusText={loadingStatus} />
+      
+      
+      {workspace !== "select" && (
+        <InfoHUD 
+          isOpen={isInfoHudOpen} 
+          onToggle={() => setIsInfoHudOpen(prev => !prev)} 
+          targetFpsCap={targetFpsCap}
+          onFpsCapChange={handleFpsCapChange}
+          vsync={vsync}
+          onVsyncChange={handleVsyncChange}
+        />
+      )}
+
+      {workspace === "scene" && (
+        <>
+          <SceneTreePanel isOpen={isSceneTreeOpen} onToggle={() => setIsSceneTreeOpen(prev => !prev)} />
+          <InspectorPanel isOpen={isInspectorOpen} onToggle={() => setIsInspectorOpen(prev => !prev)} />
+        </>
+      )}
+
+      {workspace === "terrain" && (
+        <div className="terrain-workspace-overlay">
+          <div className="terrain-workspace-badge">🏔️ Terrain Editor Workspace (Placeholder)</div>
+        </div>
+      )}
 
       <main className="app-container">
       </main>

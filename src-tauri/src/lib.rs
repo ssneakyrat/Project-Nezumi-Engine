@@ -153,6 +153,24 @@ fn despawn_entity(
     Ok(guard.world.despawn_entity(uuid))
 }
 
+#[tauri::command]
+fn load_workspace_scene(
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<(), String> {
+    let mut guard = state.lock().unwrap();
+    guard.world = SceneWorld::new();
+    Ok(())
+}
+
+#[tauri::command]
+fn unload_workspace_scene(
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<(), String> {
+    let mut guard = state.lock().unwrap();
+    guard.world.entities.clear();
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -174,7 +192,9 @@ pub fn run() {
             get_scene_world,
             update_component,
             spawn_entity,
-            despawn_entity
+            despawn_entity,
+            load_workspace_scene,
+            unload_workspace_scene
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import "./MenuBar.css";
 
 export default function MenuBar({ 
+  workspace,
+  onSelectWorkspace,
   onOpenAbout, 
   isDevConsoleOpen, 
   onToggleDevConsole, 
@@ -73,6 +75,18 @@ export default function MenuBar({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onToggleInspector]);
+
+  // Global keyboard shortcut to switch workspace (Ctrl+Shift+W)
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "w") {
+        event.preventDefault();
+        if (onSelectWorkspace) onSelectWorkspace("select");
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onSelectWorkspace]);
 
   const handleMenuClick = (menuName) => {
     setActiveMenu(activeMenu === menuName ? null : menuName);
@@ -152,6 +166,11 @@ export default function MenuBar({
                 <span className="menu-shortcut">Ctrl+Shift+S</span>
               </div>
               <div className="menu-separator"></div>
+              <div className={`menu-dropdown-item ${workspace === "select" ? "disabled" : ""}`} onClick={(e) => { if (workspace === "select") return; e.stopPropagation(); handleItemClick(() => onSelectWorkspace("select")); }}>
+                <span>Select Workspace...</span>
+                <span className="menu-shortcut">Ctrl+Shift+W</span>
+              </div>
+              <div className="menu-separator"></div>
               <div className="menu-dropdown-item danger" onClick={(e) => { e.stopPropagation(); handleItemClick(handleExit); }}>
                 <span>Exit</span>
                 <span className="menu-shortcut">Alt+F4</span>
@@ -203,19 +222,19 @@ export default function MenuBar({
           View
           {activeMenu === "view" && (
             <div className="menu-dropdown">
-              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleSceneTree); }}>
+              <div className={`menu-dropdown-item ${workspace !== "scene" ? "disabled" : ""}`} onClick={(e) => { if (workspace !== "scene") return; e.stopPropagation(); handleItemClick(onToggleSceneTree); }}>
                 <span>{isSceneTreeOpen ? "Disable Scene Hierarchy" : "Enable Scene Hierarchy"}</span>
                 <span className="menu-shortcut">Ctrl+T</span>
               </div>
-              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleInspector); }}>
+              <div className={`menu-dropdown-item ${workspace !== "scene" ? "disabled" : ""}`} onClick={(e) => { if (workspace !== "scene") return; e.stopPropagation(); handleItemClick(onToggleInspector); }}>
                 <span>{isInspectorOpen ? "Disable Property Inspector" : "Enable Property Inspector"}</span>
                 <span className="menu-shortcut">Ctrl+P</span>
               </div>
-              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleDevConsole); }}>
+              <div className={`menu-dropdown-item ${workspace === "select" ? "disabled" : ""}`} onClick={(e) => { if (workspace === "select") return; e.stopPropagation(); handleItemClick(onToggleDevConsole); }}>
                 <span>{isDevConsoleOpen ? "Disable Developer Console" : "Enable Developer Console"}</span>
                 <span className="menu-shortcut">Ctrl+~</span>
               </div>
-              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(onToggleInfoHud); }}>
+              <div className={`menu-dropdown-item ${workspace === "select" ? "disabled" : ""}`} onClick={(e) => { if (workspace === "select") return; e.stopPropagation(); handleItemClick(onToggleInfoHud); }}>
                 <span>{isInfoHudOpen ? "Disable Info HUD" : "Enable Info HUD"}</span>
                 <span className="menu-shortcut">Ctrl+I</span>
               </div>
@@ -246,10 +265,24 @@ export default function MenuBar({
             </div>
           )}
         </div>
+
+        {workspace !== "select" && (
+          <button 
+            className="menu-bar-workspace-btn"
+            onClick={() => onSelectWorkspace("select")}
+            title="Return to Workspace Selector (Ctrl+Shift+W)"
+            type="button"
+          >
+            <span className="workspace-btn-icon">🏠</span>
+            <span className="workspace-btn-label">Exit Workspace</span>
+          </button>
+        )}
       </div>
       
       <div className="menu-bar-status">
-        <span>Nezumi Engine v0.1.0</span>
+        <span>
+          Nezumi Engine v0.1.0 {workspace === "select" ? "| Selection Mode" : workspace === "scene" ? "| Scene Editor" : workspace === "terrain" ? "| Terrain Editor" : ""}
+        </span>
       </div>
     </div>
   );

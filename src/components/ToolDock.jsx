@@ -2,6 +2,8 @@ import { useEngineMetrics } from '../context/EngineProvider';
 import './ToolDock.css';
 
 export default function ToolDock({
+  workspace,
+  onSelectWorkspace,
   isInfoHudOpen,
   onToggleInfoHud,
   isSceneTreeOpen,
@@ -11,6 +13,71 @@ export default function ToolDock({
 }) {
   const { engineFps } = useEngineMetrics();
 
+  // Workspace Selection Mode
+  if (workspace === "select") {
+    return (
+      <div className="nezumi-tool-dock-container animate-fade-in">
+        <div className="nezumi-tool-dock-items">
+          <button
+            className="nezumi-dock-btn"
+            onClick={() => onSelectWorkspace("scene")}
+            title="Load Scene Editor"
+            type="button"
+          >
+            <span className="dock-btn-icon">🌳</span>
+            <span className="dock-btn-label">Scene</span>
+          </button>
+          
+          <button
+            className="nezumi-dock-btn"
+            onClick={() => onSelectWorkspace("terrain")}
+            title="Load Terrain Editor"
+            type="button"
+          >
+            <span className="dock-btn-icon">🏔️</span>
+            <span className="dock-btn-label">Terrain</span>
+          </button>
+          
+          <div className="nezumi-dock-separator"></div>
+          
+          <div className="nezumi-dock-fps" title="wgpu Engine FPS">
+            <span className="fps-val">{engineFps}</span>
+            <span className="fps-unit">FPS</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Terrain Editor Workspace
+  if (workspace === "terrain") {
+    return (
+      <div className="nezumi-tool-dock-container">
+        <div className="nezumi-tool-dock-items">
+          {/* Info HUD Toggle */}
+          <button
+            className={`nezumi-dock-btn ${isInfoHudOpen ? 'active' : ''}`}
+            onClick={onToggleInfoHud}
+            title={`${isInfoHudOpen ? 'Close' : 'Open'} Info HUD (Ctrl+I)`}
+            type="button"
+          >
+            <span className="dock-btn-icon">📊</span>
+            <span className="dock-btn-label">HUD</span>
+          </button>
+
+          <div className="nezumi-dock-separator"></div>
+
+          {/* Live FPS Counter */}
+          <div className="nezumi-dock-fps" title="wgpu Engine FPS">
+            <span className="fps-val">{engineFps}</span>
+            <span className="fps-unit">FPS</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Default: Scene Editor Workspace
   return (
     <div className="nezumi-tool-dock-container">
       <div className="nezumi-tool-dock-items">
