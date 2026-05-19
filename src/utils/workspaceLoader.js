@@ -18,7 +18,22 @@ export async function loadWorkspace(workspaceType, onStatusChange) {
     } catch (err) {
       console.warn("Tauri invoke load_workspace_scene not available:", err);
     }
-    await new Promise(resolve => setTimeout(resolve, 450));
+
+    // Wait for the textures to finish loading on the engine thread
+    let loading = true;
+    while (loading) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      try {
+        const [isLoadingAssets, stage] = await invoke("get_asset_loading_status");
+        loading = isLoadingAssets;
+        if (loading && stage) {
+          onStatusChange(`Textures: ${stage}`);
+        }
+      } catch (err) {
+        console.warn("Failed to poll status:", err);
+        loading = false; // Stop polling on error
+      }
+    }
     
     onStatusChange("Rebuilding terrain and primitive meshes...");
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -31,6 +46,14 @@ export async function loadWorkspace(workspaceType, onStatusChange) {
     
     onStatusChange("Configuring empty landscape buffers...");
     await new Promise(resolve => setTimeout(resolve, 400));
+    
+    onStatusChange("Workspace ready.");
+  } else if (workspaceType === "assets") {
+    onStatusChange("Initializing Asset Editor workspace...");
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    onStatusChange("Scanning package index table...");
+    await new Promise(resolve => setTimeout(resolve, 300));
     
     onStatusChange("Workspace ready.");
   } else {
@@ -64,6 +87,11 @@ export async function unloadWorkspace(workspaceType, onStatusChange) {
     // Empty placeholder unload for Terrain Editor
     onStatusChange("Releasing Terrain variables...");
     await new Promise(resolve => setTimeout(resolve, 400));
+    
+    onStatusChange("Resources released.");
+  } else if (workspaceType === "assets") {
+    onStatusChange("Unmounting Asset database caches...");
+    await new Promise(resolve => setTimeout(resolve, 300));
     
     onStatusChange("Resources released.");
   } else {

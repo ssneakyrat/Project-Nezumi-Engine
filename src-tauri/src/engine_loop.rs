@@ -45,11 +45,20 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
             last_sim_time = now;
             total_sim_time += dt;
 
-            let (input_state, camera_delta, target_fps_cap) = {
+            let (input_state, camera_delta, target_fps_cap, reload_requested, unload_requested) = {
                 let mut guard = shared_state.lock().unwrap();
                 let state = guard.input_state;
                 let delta = guard.camera_delta;
                 guard.camera_delta = crate::engine_state::CameraDelta::default();
+
+                let reload_req = guard.reload_assets;
+                if reload_req {
+                    guard.reload_assets = false;
+                }
+                let unload_req = guard.unload_assets;
+                if unload_req {
+                    guard.unload_assets = false;
+                }
 
                 // Animate ECS entities & Run Rhai Scripts
                 for entity in guard.world.entities.values_mut() {
@@ -91,8 +100,26 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
                     }
                 }
 
-                (state, delta, state.target_fps_cap)
+                (state, delta, state.target_fps_cap, reload_req, unload_req)
             };
+
+            if reload_requested {
+                println!("Engine thread: Reloading asset pack and refreshing textures...");
+                let shared_state_clone = shared_state.clone();
+                wgpu_state.reload_assets(move |stage| {
+                    let mut guard = shared_state_clone.lock().unwrap();
+                    guard.asset_loading_stage = stage.to_string();
+                });
+                
+                let mut guard = shared_state.lock().unwrap();
+                guard.loading_assets = false;
+                guard.asset_loading_stage = "Ready".to_string();
+            }
+
+            if unload_requested {
+                println!("Engine thread: Unloading assets and resetting placeholder textures...");
+                wgpu_state.unload_assets_to_placeholder();
+            }
 
             if input_state.vsync != current_vsync {
                 current_vsync = input_state.vsync;

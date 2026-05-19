@@ -37,6 +37,16 @@ export default function ToolDock({
             <span className="dock-btn-icon">🏔️</span>
             <span className="dock-btn-label">Terrain</span>
           </button>
+
+          <button
+            className="nezumi-dock-btn"
+            onClick={() => onSelectWorkspace("assets")}
+            title="Load Asset Editor"
+            type="button"
+          >
+            <span className="dock-btn-icon">📂</span>
+            <span className="dock-btn-label">Assets</span>
+          </button>
           
           <div className="nezumi-dock-separator"></div>
           
@@ -53,6 +63,34 @@ export default function ToolDock({
   if (workspace === "terrain") {
     return (
       <div className="nezumi-tool-dock-container">
+        <div className="nezumi-tool-dock-items">
+          {/* Info HUD Toggle */}
+          <button
+            className={`nezumi-dock-btn ${isInfoHudOpen ? 'active' : ''}`}
+            onClick={onToggleInfoHud}
+            title={`${isInfoHudOpen ? 'Close' : 'Open'} Info HUD (Ctrl+I)`}
+            type="button"
+          >
+            <span className="dock-btn-icon">📊</span>
+            <span className="dock-btn-label">HUD</span>
+          </button>
+
+          <div className="nezumi-dock-separator"></div>
+
+          {/* Live FPS Counter */}
+          <div className="nezumi-dock-fps" title="wgpu Engine FPS">
+            <span className="fps-val">{engineFps}</span>
+            <span className="fps-unit">FPS</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Asset Editor Workspace
+  if (workspace === "assets") {
+    return (
+      <div className="nezumi-tool-dock-container animate-fade-in">
         <div className="nezumi-tool-dock-items">
           {/* Info HUD Toggle */}
           <button
@@ -116,8 +154,13 @@ export default function ToolDock({
           <span className="dock-btn-label">Inspector</span>
         </button>
 
-        {/* Asset Browser (Preview) */}
-        <button className="nezumi-dock-btn disabled" title="Asset Browser (Coming Soon)" type="button">
+        {/* Asset Browser */}
+        <button 
+          className={`nezumi-dock-btn ${workspace === 'assets' ? 'active' : ''}`} 
+          onClick={() => onSelectWorkspace("assets")}
+          title="Open Asset Manager Workspace" 
+          type="button"
+        >
           <span className="dock-btn-icon">📂</span>
           <span className="dock-btn-label">Assets</span>
         </button>

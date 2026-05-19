@@ -2,7 +2,6 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::collections::HashMap;
 use crate::mesh::{Vertex, Uniforms, MeshInstance, CUBE_VERTICES, CUBE_INDICES, LIGHT_VERTICES, LIGHT_INDICES};
-use crate::texture::{get_terrain_texture_path, load_texture};
 use crate::shader::WGSL_SHADER;
 use crate::camera::Camera;
 use crate::terrain::TerrainMap;
@@ -22,6 +21,9 @@ pub struct WgpuState {
     terrain_indices: Vec<u16>,
     mesh_instances: HashMap<Uuid, MeshInstance>,
     texture_bind_group: wgpu::BindGroup,
+    texture_bind_group_layout: wgpu::BindGroupLayout,
+    sampler: wgpu::Sampler,
+    asset_pack: Option<crate::asset::AssetPack>,
 }
 
 impl WgpuState {
@@ -186,12 +188,14 @@ impl WgpuState {
             ..Default::default()
         });
 
-        let deep_water_view = load_texture(&device, &queue, &get_terrain_texture_path("deep_water.jpeg"), "deep_water");
-        let shallow_water_view = load_texture(&device, &queue, &get_terrain_texture_path("shallow_water.jpeg"), "shallow_water");
-        let dirt_view = load_texture(&device, &queue, &get_terrain_texture_path("dirt.jpeg"), "dirt");
-        let grass_view = load_texture(&device, &queue, &get_terrain_texture_path("grass.jpeg"), "grass");
-        let rock_view = load_texture(&device, &queue, &get_terrain_texture_path("rock.jpeg"), "rock");
-        let snow_view = load_texture(&device, &queue, &get_terrain_texture_path("snow.jpeg"), "snow");
+        // Initialize with solid black 1x1 placeholder views to avoid loading textures during startup selection screen
+        let black_color = [0, 0, 0, 255];
+        let deep_water_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
+        let shallow_water_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
+        let dirt_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
+        let grass_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
+        let rock_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
+        let snow_view = crate::texture::create_solid_color_texture(&device, &queue, black_color, "placeholder_black");
 
         let texture_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             layout: &texture_bind_group_layout,
@@ -295,7 +299,132 @@ impl WgpuState {
             terrain_indices,
             mesh_instances: HashMap::new(),
             texture_bind_group,
+            texture_bind_group_layout,
+            sampler,
+            asset_pack: None,
         }
+    }
+
+    pub fn reload_assets<F>(&mut self, mut on_progress: F) 
+    where 
+        F: FnMut(&str) 
+    {
+        let mut pack_path = std::env::current_dir().unwrap();
+        if pack_path.ends_with("src-tauri") {
+            pack_path.pop();
+        }
+        let pak_file_path = pack_path.join("assets.pak");
+        
+        on_progress("Reading asset database index...");
+        self.asset_pack = None;
+        if pak_file_path.exists() {
+            match crate::asset::AssetPack::load(&pak_file_path) {
+                Ok(pack) => {
+                    println!("Reloaded assets.pak successfully ({} files)", pack.entries_by_path.len());
+                    self.asset_pack = Some(pack);
+                }
+                Err(e) => {
+                    eprintln!("Failed to reload assets.pak: {}", e);
+                }
+            }
+        } else {
+            println!("No assets.pak found on reload; using loose files.");
+        }
+
+        on_progress("Loading deep_water.jpeg...");
+        let deep_water_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "deep_water.jpeg", "deep_water", &self.asset_pack);
+        on_progress("Loading shallow_water.jpeg...");
+        let shallow_water_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "shallow_water.jpeg", "shallow_water", &self.asset_pack);
+        on_progress("Loading dirt.jpeg...");
+        let dirt_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "dirt.jpeg", "dirt", &self.asset_pack);
+        on_progress("Loading grass.jpeg...");
+        let grass_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "grass.jpeg", "grass", &self.asset_pack);
+        on_progress("Loading rock.jpeg...");
+        let rock_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "rock.jpeg", "rock", &self.asset_pack);
+        on_progress("Loading snow.jpeg...");
+        let snow_view = crate::texture::load_texture_from_pack_or_file(&self.device, &self.queue, "snow.jpeg", "snow", &self.asset_pack);
+
+        self.texture_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: &self.texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&deep_water_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&shallow_water_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&dirt_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&grass_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&rock_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::TextureView(&snow_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+            ],
+            label: Some("texture_bind_group_reloaded"),
+        });
+    }
+
+    pub fn unload_assets_to_placeholder(&mut self) {
+        self.asset_pack = None;
+        let black_color = [0, 0, 0, 255];
+        
+        let deep_water_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
+        let shallow_water_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
+        let dirt_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
+        let grass_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
+        let rock_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
+        let snow_view = crate::texture::create_solid_color_texture(&self.device, &self.queue, black_color, "placeholder_black");
+
+        self.texture_bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            layout: &self.texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&deep_water_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&shallow_water_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&dirt_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&grass_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&rock_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::TextureView(&snow_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+            ],
+            label: Some("texture_bind_group_unloaded"),
+        });
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {

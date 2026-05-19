@@ -54,6 +54,10 @@ pub struct EngineSharedState {
     pub resolution: [u32; 2],
     pub is_running: bool,
     pub world: SceneWorld,
+    pub reload_assets: bool,
+    pub unload_assets: bool,
+    pub loading_assets: bool,
+    pub asset_loading_stage: String,
 }
 
 impl EngineSharedState {
@@ -68,6 +72,10 @@ impl EngineSharedState {
             resolution: [1280, 720],
             is_running: true,
             world: SceneWorld { entities: std::collections::HashMap::new() },
+            reload_assets: false,
+            unload_assets: false,
+            loading_assets: false,
+            asset_loading_stage: String::new(),
         }
     }
 }

@@ -8,6 +8,7 @@ pub mod wgpu_state;
 pub mod engine_loop;
 pub mod terrain;
 pub mod scripting;
+pub mod asset;
 
 use std::sync::{Arc, Mutex};
 use engine_state::{EngineSharedState, EngineMetrics, EngineInputState};
@@ -159,6 +160,9 @@ fn load_workspace_scene(
 ) -> Result<(), String> {
     let mut guard = state.lock().unwrap();
     guard.world = SceneWorld::new();
+    guard.reload_assets = true;
+    guard.loading_assets = true;
+    guard.asset_loading_stage = "Starting texture load...".to_string();
     Ok(())
 }
 
@@ -168,7 +172,169 @@ fn unload_workspace_scene(
 ) -> Result<(), String> {
     let mut guard = state.lock().unwrap();
     guard.world.entities.clear();
+    guard.unload_assets = true;
     Ok(())
+}
+
+#[tauri::command]
+fn get_asset_loading_status(
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<(bool, String), String> {
+    let guard = state.lock().unwrap();
+    Ok((guard.loading_assets, guard.asset_loading_stage.clone()))
+}
+
+fn get_project_root() -> std::path::PathBuf {
+    let mut path = std::env::current_dir().unwrap();
+    if path.ends_with("src-tauri") {
+        path.pop();
+    }
+    path
+}
+
+#[tauri::command]
+fn get_pack_status() -> Result<serde_json::Value, String> {
+    let root = get_project_root();
+    let pak_path = root.join("assets.pak");
+    let exists = pak_path.exists();
+    
+    if exists {
+        let metadata = std::fs::metadata(&pak_path).map_err(|e| e.to_string())?;
+        let size = metadata.len();
+        let modified = metadata.modified()
+            .map(|t| t.duration_since(std::time::SystemTime::UNIX_EPOCH).unwrap().as_secs())
+            .unwrap_or(0);
+            
+        let file_count = match asset::AssetPack::load(&pak_path) {
+            Ok(pack) => pack.entries_by_path.len() as u32,
+            Err(_) => 0,
+        };
+        
+        Ok(serde_json::json!({
+            "exists": true,
+            "path": pak_path.to_string_lossy(),
+            "size_bytes": size,
+            "file_count": file_count,
+            "last_modified": modified,
+        }))
+    } else {
+        Ok(serde_json::json!({
+            "exists": false,
+            "path": pak_path.to_string_lossy(),
+        }))
+    }
+}
+
+#[tauri::command]
+fn get_assets_in_pack() -> Result<Vec<asset::AssetInfo>, String> {
+    let root = get_project_root();
+    let pak_path = root.join("assets.pak");
+    if !pak_path.exists() {
+        return Ok(Vec::new());
+    }
+    let pack = asset::AssetPack::load(&pak_path)?;
+    let mut entries: Vec<asset::AssetInfo> = pack.entries_by_path.values().cloned().collect();
+    entries.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(entries)
+}
+
+#[tauri::command]
+fn get_loose_assets() -> Result<Vec<String>, String> {
+    let root = get_project_root();
+    let res_dir = root.join("res");
+    if !res_dir.exists() {
+        return Ok(Vec::new());
+    }
+    
+    let mut files = Vec::new();
+    collect_rel_paths(&res_dir, &res_dir, &mut files)?;
+    files.sort();
+    Ok(files)
+}
+
+fn collect_rel_paths(base: &std::path::Path, dir: &std::path::Path, files: &mut Vec<String>) -> Result<(), String> {
+    if dir.is_dir() {
+        for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            if path.is_dir() {
+                collect_rel_paths(base, &path, files)?;
+            } else {
+                let filename = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
+                if filename == "assets.json" {
+                    continue;
+                }
+                let rel = path.strip_prefix(base).map_err(|e| e.to_string())?
+                    .to_string_lossy().into_owned().replace('\\', "/");
+                files.push(rel);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn pack_assets(state: tauri::State<'_, Arc<Mutex<crate::engine_state::EngineSharedState>>>) -> Result<(), String> {
+    let root = get_project_root();
+    let res_dir = root.join("res");
+    let pak_path = root.join("assets.pak");
+    
+    if !res_dir.exists() {
+        return Err("Source directory 'res' does not exist".to_string());
+    }
+    
+    asset::AssetPack::create(&res_dir, &pak_path)?;
+    
+    let mut guard = state.lock().unwrap();
+    guard.reload_assets = true;
+    
+    Ok(())
+}
+
+#[tauri::command]
+fn unpack_assets() -> Result<(), String> {
+    let root = get_project_root();
+    let pak_path = root.join("assets.pak");
+    let res_dir = root.join("res");
+    
+    if !pak_path.exists() {
+        return Err("Package 'assets.pak' does not exist".to_string());
+    }
+    
+    let pack = asset::AssetPack::load(&pak_path)?;
+    
+    for (rel_path, _entry) in &pack.entries_by_path {
+        let dest_path = res_dir.join(rel_path);
+        if let Some(parent) = dest_path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let data = pack.read_asset(rel_path)?;
+        std::fs::write(&dest_path, data).map_err(|e| e.to_string())?;
+    }
+    
+    Ok(())
+}
+
+#[tauri::command]
+fn preview_asset_base64(path: String) -> Result<String, String> {
+    let root = get_project_root();
+    let pak_path = root.join("assets.pak");
+    if !pak_path.exists() {
+        return Err("Package 'assets.pak' does not exist".to_string());
+    }
+    
+    let pack = asset::AssetPack::load(&pak_path)?;
+    let data = pack.read_asset(&path)?;
+    
+    let mime = if path.ends_with(".jpeg") || path.ends_with(".jpg") {
+        "image/jpeg"
+    } else if path.ends_with(".png") {
+        "image/png"
+    } else {
+        "application/octet-stream"
+    };
+    
+    Ok(format!("data:{};base64,{}", mime, asset::encode_base64(&data)))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -194,7 +360,14 @@ pub fn run() {
             spawn_entity,
             despawn_entity,
             load_workspace_scene,
-            unload_workspace_scene
+            unload_workspace_scene,
+            get_asset_loading_status,
+            get_pack_status,
+            get_assets_in_pack,
+            get_loose_assets,
+            pack_assets,
+            unpack_assets,
+            preview_asset_base64
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -9,6 +9,7 @@ import ToolDock from "./components/ToolDock";
 import SceneTreePanel from "./components/SceneTreePanel";
 import InspectorPanel from "./components/InspectorPanel";
 import LoadingModal from "./components/ui/LoadingModal";
+import AssetEditorPanel from "./components/AssetEditorPanel";
 import { loadWorkspace, unloadWorkspace } from "./utils/workspaceLoader";
 import "./App.css";
 
@@ -48,7 +49,7 @@ function App() {
     // Entering a new workspace
     if (selected !== "select") {
       setIsLoading(true);
-      setLoadingTitle(selected === "scene" ? "Loading Scene Editor" : "Loading Terrain Editor");
+      setLoadingTitle(selected === "scene" ? "Loading Scene Editor" : selected === "terrain" ? "Loading Terrain Editor" : "Loading Asset Manager");
       try {
         await loadWorkspace(selected, setLoadingStatus);
       } catch (err) {
@@ -60,6 +61,10 @@ function App() {
         setIsInspectorOpen(true);
         setIsInfoHudOpen(false);
       } else if (selected === "terrain") {
+        setIsSceneTreeOpen(false);
+        setIsInspectorOpen(false);
+        setIsInfoHudOpen(false);
+      } else if (selected === "assets") {
         setIsSceneTreeOpen(false);
         setIsInspectorOpen(false);
         setIsInfoHudOpen(false);
@@ -237,6 +242,10 @@ function App() {
         <div className="terrain-workspace-overlay">
           <div className="terrain-workspace-badge">🏔️ Terrain Editor Workspace (Placeholder)</div>
         </div>
+      )}
+
+      {workspace === "assets" && (
+        <AssetEditorPanel />
       )}
 
       <main className="app-container">

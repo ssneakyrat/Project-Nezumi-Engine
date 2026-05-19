@@ -281,7 +281,7 @@ export default function MenuBar({
       
       <div className="menu-bar-status">
         <span>
-          Nezumi Engine v0.1.0 {workspace === "select" ? "| Selection Mode" : workspace === "scene" ? "| Scene Editor" : workspace === "terrain" ? "| Terrain Editor" : ""}
+          Nezumi Engine v0.1.0 {workspace === "select" ? "| Selection Mode" : workspace === "scene" ? "| Scene Editor" : workspace === "terrain" ? "| Terrain Editor" : workspace === "assets" ? "| Asset Manager" : ""}
         </span>
       </div>
     </div>
