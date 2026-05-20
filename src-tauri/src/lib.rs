@@ -175,15 +175,59 @@ fn despawn_entity(
     Ok(guard.world.despawn_entity(uuid))
 }
 
+fn get_workspace_path(workspace_type: &str) -> std::path::PathBuf {
+    let root = get_project_root();
+    let res_dir = root.join("res");
+    if !res_dir.exists() {
+        std::fs::create_dir_all(&res_dir).ok();
+    }
+    res_dir.join(format!("{}_workspace.json", workspace_type))
+}
+
 #[tauri::command]
 fn load_workspace_scene(
+    workspace_type: String,
     state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
 ) -> Result<(), String> {
+    let path = get_workspace_path(&workspace_type);
+    
+    let world = if path.exists() {
+        let content = std::fs::read_to_string(&path)
+            .map_err(|e| format!("Failed to read workspace file: {}", e))?;
+        serde_json::from_str::<SceneWorld>(&content)
+            .map_err(|e| format!("Failed to parse workspace JSON: {}", e))?
+    } else {
+        let default_world = match workspace_type.as_str() {
+            "scene" => SceneWorld::default_scene(),
+            "terrain" => SceneWorld::default_terrain(),
+            _ => SceneWorld::empty(),
+        };
+        let content = serde_json::to_string_pretty(&default_world)
+            .map_err(|e| format!("Failed to serialize default workspace: {}", e))?;
+        std::fs::write(&path, content)
+            .map_err(|e| format!("Failed to write default workspace file: {}", e))?;
+        default_world
+    };
+
     let mut guard = state.lock().unwrap();
-    guard.world = SceneWorld::new();
+    guard.world = world;
     guard.reload_assets = true;
     guard.loading_assets = true;
     guard.asset_loading_stage = "Starting texture load...".to_string();
+    Ok(())
+}
+
+#[tauri::command]
+fn save_workspace_scene(
+    workspace_type: String,
+    state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
+) -> Result<(), String> {
+    let path = get_workspace_path(&workspace_type);
+    let guard = state.lock().unwrap();
+    let content = serde_json::to_string_pretty(&guard.world)
+        .map_err(|e| format!("Failed to serialize workspace: {}", e))?;
+    std::fs::write(&path, content)
+        .map_err(|e| format!("Failed to write workspace file: {}", e))?;
     Ok(())
 }
 
@@ -388,6 +432,7 @@ pub fn run() {
             despawn_entity,
             load_workspace_scene,
             unload_workspace_scene,
+            save_workspace_scene,
             get_asset_loading_status,
             get_pack_status,
             get_assets_in_pack,

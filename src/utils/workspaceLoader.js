@@ -14,7 +14,7 @@ export async function loadWorkspace(workspaceType, onStatusChange) {
     
     onStatusChange("Initializing ECS Scene World...");
     try {
-      await invoke("load_workspace_scene");
+      await invoke("load_workspace_scene", { workspaceType });
     } catch (err) {
       console.warn("Tauri invoke load_workspace_scene not available:", err);
     }
@@ -45,7 +45,7 @@ export async function loadWorkspace(workspaceType, onStatusChange) {
 
     onStatusChange("Initializing Terrain Editor workspace...");
     try {
-      await invoke("load_workspace_scene");
+      await invoke("load_workspace_scene", { workspaceType });
     } catch (err) {
       console.warn("Tauri invoke load_workspace_scene not available:", err);
     }

@@ -137,6 +137,86 @@ pub struct SceneWorld {
 }
 
 impl SceneWorld {
+    pub fn empty() -> Self {
+        Self {
+            entities: HashMap::new(),
+        }
+    }
+
+    pub fn default_scene() -> Self {
+        let mut world = Self::empty();
+
+        // Spawn Directional Light Indicator
+        let light_id = Uuid::new_v4();
+        let mut light = Entity::new("Directional Light".to_string(), light_id);
+        light.transform = Some(Transform {
+            pos: [0.0, 12.0, 18.0],
+            rot: [33.7, 0.0, 0.0],
+            scale: [0.6, 0.6, 0.6],
+        });
+        light.material = Some(Material {
+            color: [1.0, 0.95, 0.85, 1.0],
+            is_unlit: true,
+            texture_splatting: false,
+        });
+        light.directional_light = Some(DirectionalLight {
+            color: [1.0, 0.95, 0.85, 1.0],
+            intensity: 1.0,
+        });
+        light.mesh_renderer = Some(MeshRenderer {
+            mesh_type: MeshType::LightIndicator,
+        });
+        world.entities.insert(light_id, light);
+
+        world
+    }
+
+    pub fn default_terrain() -> Self {
+        let mut world = Self::empty();
+
+        // Spawn Procedural Terrain
+        let terrain_id = Uuid::new_v4();
+        let mut terrain = Entity::new("Procedural Terrain".to_string(), terrain_id);
+        terrain.transform = Some(Transform {
+            pos: [0.0, 0.0, 0.0],
+            rot: [0.0, 0.0, 0.0],
+            scale: [1.0, 1.0, 1.0],
+        });
+        terrain.material = Some(Material {
+            color: [1.0, 1.0, 1.0, 1.0],
+            is_unlit: false,
+            texture_splatting: true,
+        });
+        terrain.mesh_renderer = Some(MeshRenderer {
+            mesh_type: MeshType::Terrain,
+        });
+        world.entities.insert(terrain_id, terrain);
+
+        // Spawn Directional Light Indicator
+        let light_id = Uuid::new_v4();
+        let mut light = Entity::new("Directional Light".to_string(), light_id);
+        light.transform = Some(Transform {
+            pos: [0.0, 12.0, 18.0],
+            rot: [33.7, 0.0, 0.0],
+            scale: [0.6, 0.6, 0.6],
+        });
+        light.material = Some(Material {
+            color: [1.0, 0.95, 0.85, 1.0],
+            is_unlit: true,
+            texture_splatting: false,
+        });
+        light.directional_light = Some(DirectionalLight {
+            color: [1.0, 0.95, 0.85, 1.0],
+            intensity: 1.0,
+        });
+        light.mesh_renderer = Some(MeshRenderer {
+            mesh_type: MeshType::LightIndicator,
+        });
+        world.entities.insert(light_id, light);
+
+        world
+    }
+
     pub fn new() -> Self {
         let mut world = Self {
             entities: HashMap::new(),

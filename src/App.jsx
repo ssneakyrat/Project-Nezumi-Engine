@@ -250,12 +250,15 @@ function App() {
       {workspace === "scene" && (
         <>
           <SceneTreePanel isOpen={isSceneTreeOpen} onToggle={() => setIsSceneTreeOpen(prev => !prev)} />
-          <InspectorPanel isOpen={isInspectorOpen} onToggle={() => setIsInspectorOpen(prev => !prev)} />
+          <InspectorPanel isOpen={isInspectorOpen} onToggle={() => setIsInspectorOpen(prev => !prev)} workspace={workspace} />
         </>
       )}
 
       {workspace === "terrain" && (
-        <TerrainEditorPanel isOpen={isTerrainEditorOpen} onToggle={() => setIsTerrainEditorOpen(prev => !prev)} />
+        <>
+          <TerrainEditorPanel isOpen={isTerrainEditorOpen} onToggle={() => setIsTerrainEditorOpen(prev => !prev)} />
+          <InspectorPanel isOpen={isInspectorOpen} onToggle={() => setIsInspectorOpen(prev => !prev)} workspace={workspace} />
+        </>
       )}
 
       {workspace === "assets" && (

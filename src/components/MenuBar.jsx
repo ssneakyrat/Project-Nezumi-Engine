@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import "./MenuBar.css";
 
 export default function MenuBar({ 
@@ -16,6 +17,34 @@ export default function MenuBar({
 }) {
   const [activeMenu, setActiveMenu] = useState(null);
   const menuBarRef = useRef(null);
+  const [toast, setToast] = useState({ message: "", type: "", visible: false });
+  const toastTimeoutRef = useRef(null);
+
+  const showToast = (message, type = "info") => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    setToast({ message, type, visible: true });
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast(prev => ({ ...prev, visible: false }));
+    }, 3000);
+  };
+
+  const handleSave = async () => {
+    if (workspace !== "scene" && workspace !== "terrain") {
+      console.warn("Saving is only available within scene or terrain editors.");
+      return;
+    }
+    try {
+      console.log(`Saving workspace: ${workspace}...`);
+      await invoke("save_workspace_scene", { workspaceType: workspace });
+      console.log("Workspace saved successfully.");
+      showToast("Workspace saved successfully!", "success");
+    } catch (err) {
+      console.error("Failed to save workspace:", err);
+      showToast(`Failed to save workspace: ${err}`, "error");
+    }
+  };
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -68,13 +97,14 @@ export default function MenuBar({
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.ctrlKey && event.key.toLowerCase() === "p") {
+        if (workspace !== "scene" && workspace !== "terrain") return;
         event.preventDefault();
         if (onToggleInspector) onToggleInspector();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onToggleInspector]);
+  }, [onToggleInspector, workspace]);
 
   // Global keyboard shortcut to switch workspace (Ctrl+Shift+W)
   useEffect(() => {
@@ -87,6 +117,18 @@ export default function MenuBar({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onSelectWorkspace]);
+
+  // Global keyboard shortcut to save workspace (Ctrl+S)
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.ctrlKey && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        handleSave();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [workspace]);
 
   const handleMenuClick = (menuName) => {
     setActiveMenu(activeMenu === menuName ? null : menuName);
@@ -157,7 +199,14 @@ export default function MenuBar({
                 <span className="menu-shortcut">Ctrl+O</span>
               </div>
               <div className="menu-separator"></div>
-              <div className="menu-dropdown-item" onClick={(e) => { e.stopPropagation(); handleItemClick(() => mockAction("Save")); }}>
+              <div 
+                className={`menu-dropdown-item ${(workspace !== "scene" && workspace !== "terrain") ? "disabled" : ""}`} 
+                onClick={(e) => { 
+                  if (workspace !== "scene" && workspace !== "terrain") return;
+                  e.stopPropagation(); 
+                  handleItemClick(handleSave); 
+                }}
+              >
                 <span>Save</span>
                 <span className="menu-shortcut">Ctrl+S</span>
               </div>
@@ -226,8 +275,20 @@ export default function MenuBar({
                 <span>{isSceneTreeOpen ? "Disable Scene Hierarchy" : "Enable Scene Hierarchy"}</span>
                 <span className="menu-shortcut">Ctrl+T</span>
               </div>
-              <div className={`menu-dropdown-item ${workspace !== "scene" ? "disabled" : ""}`} onClick={(e) => { if (workspace !== "scene") return; e.stopPropagation(); handleItemClick(onToggleInspector); }}>
-                <span>{isInspectorOpen ? "Disable Property Inspector" : "Enable Property Inspector"}</span>
+              <div 
+                className={`menu-dropdown-item ${(workspace !== "scene" && workspace !== "terrain") ? "disabled" : ""}`} 
+                onClick={(e) => { 
+                  if (workspace !== "scene" && workspace !== "terrain") return; 
+                  e.stopPropagation(); 
+                  handleItemClick(onToggleInspector); 
+                }}
+              >
+                <span>
+                  {isInspectorOpen 
+                    ? (workspace === "terrain" ? "Disable Light Inspector" : "Disable Property Inspector") 
+                    : (workspace === "terrain" ? "Enable Light Inspector" : "Enable Property Inspector")
+                  }
+                </span>
                 <span className="menu-shortcut">Ctrl+P</span>
               </div>
               <div className={`menu-dropdown-item ${workspace === "select" ? "disabled" : ""}`} onClick={(e) => { if (workspace === "select") return; e.stopPropagation(); handleItemClick(onToggleDevConsole); }}>
@@ -283,6 +344,11 @@ export default function MenuBar({
         <span>
           Nezumi Engine v0.1.0 {workspace === "select" ? "| Selection Mode" : workspace === "scene" ? "| Scene Editor" : workspace === "terrain" ? "| Terrain Editor" : workspace === "assets" ? "| Asset Manager" : ""}
         </span>
+      </div>
+      
+      <div className={`nezumi-toast ${toast.type} ${toast.visible ? "visible" : ""}`}>
+        <span className="toast-icon">{toast.type === "success" ? "✅" : toast.type === "error" ? "❌" : "ℹ️"}</span>
+        <span className="toast-message">{toast.message}</span>
       </div>
     </div>
   );

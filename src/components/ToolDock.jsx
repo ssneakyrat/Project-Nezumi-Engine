@@ -1,4 +1,5 @@
 import { useEngineMetrics } from '../context/EngineProvider';
+import { useScene } from '../context/SceneProvider';
 import './ToolDock.css';
 
 export default function ToolDock({
@@ -14,6 +15,7 @@ export default function ToolDock({
   onToggleTerrainEditor
 }) {
   const { engineFps } = useEngineMetrics();
+  const { entities, selectedEntityId, setSelectedEntityId } = useScene() || {};
 
   // Workspace Selection Mode
   if (workspace === "select") {
@@ -86,6 +88,17 @@ export default function ToolDock({
           >
             <span className="dock-btn-icon">🏔️</span>
             <span className="dock-btn-label">Editor</span>
+          </button>
+
+          {/* Directional Light Inspector Toggle */}
+          <button
+            className={`nezumi-dock-btn ${isInspectorOpen ? 'active' : ''}`}
+            onClick={onToggleInspector}
+            title={`${isInspectorOpen ? 'Close' : 'Open'} Directional Light Inspector (Ctrl+P)`}
+            type="button"
+          >
+            <span className="dock-btn-icon">💡</span>
+            <span className="dock-btn-label">Light</span>
           </button>
 
           <div className="nezumi-dock-separator"></div>

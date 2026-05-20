@@ -153,3 +153,51 @@
   font-size: 0.9rem;
 }
 
+/* Glassmorphic Toast Notification */
+.nezumi-toast {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 0.875rem 1.25rem;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  z-index: 9999;
+  transform: translateY(100px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+
+.nezumi-toast.visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.nezumi-toast.success {
+  border-color: rgba(34, 197, 94, 0.4);
+  box-shadow: 0 10px 40px rgba(34, 197, 94, 0.15);
+}
+
+.nezumi-toast.error {
+  border-color: rgba(239, 68, 68, 0.4);
+  box-shadow: 0 10px 40px rgba(239, 68, 68, 0.15);
+}
+
+.toast-icon {
+  font-size: 1.15rem;
+}
+
+.toast-message {
+  font-size: 0.825rem;
+  font-weight: 500;
+}
+

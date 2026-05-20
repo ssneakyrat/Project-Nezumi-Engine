@@ -6,10 +6,20 @@ import MetricRow from './ui/MetricRow';
 import ToggleSwitch from './ui/ToggleSwitch';
 import './InspectorPanel.css';
 
-export default function InspectorPanel({ isOpen, onToggle }) {
-  const { entities, selectedEntityId, updateComponent } = useScene();
+export default function InspectorPanel({ isOpen, onToggle, workspace }) {
+  const { entities, selectedEntityId, updateComponent, setSelectedEntityId } = useScene();
   const entity = selectedEntityId ? entities[selectedEntityId] : null;
   const [scriptSource, setScriptSource] = useState('');
+
+  // Auto-select directional light in terrain editor workspace
+  useEffect(() => {
+    if (workspace === "terrain" && isOpen) {
+      const lightEntry = Object.entries(entities).find(([_, ent]) => ent.directional_light);
+      if (lightEntry && selectedEntityId !== lightEntry[0]) {
+        setSelectedEntityId(lightEntry[0]);
+      }
+    }
+  }, [workspace, isOpen, entities, selectedEntityId, setSelectedEntityId]);
 
   useEffect(() => {
     setScriptSource(entity?.script?.source || '');
