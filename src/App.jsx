@@ -12,7 +12,13 @@ import LoadingModal from "./components/ui/LoadingModal";
 import AssetEditorPanel from "./components/AssetEditorPanel";
 import TerrainEditorPanel from "./components/TerrainEditorPanel";
 import { loadWorkspace, unloadWorkspace } from "./utils/workspaceLoader";
-import "./App.css";
+const hexToRgba = (hex, alpha = 1.0) => {
+  if (!hex || hex.length < 7) return [0.0, 0.0, 0.0, alpha];
+  const r = parseInt(hex.slice(1, 3), 16) / 255.0;
+  const g = parseInt(hex.slice(3, 5), 16) / 255.0;
+  const b = parseInt(hex.slice(5, 7), 16) / 255.0;
+  return [r, g, b, alpha];
+};
 
 function App() {
   const [workspace, setWorkspace] = useState("select");
@@ -26,6 +32,7 @@ function App() {
   const [targetFpsCap, setTargetFpsCap] = useState(120); // 120 FPS default
   const [vsync, setVsync] = useState(true); // VSync ON default
   const [wireframe, setWireframe] = useState(false); // Wireframe overlay OFF default
+  const [wireframeColor, setWireframeColor] = useState("#000000"); // Wireframe color default to black
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadingTitle, setLoadingTitle] = useState("Loading Workspace");
@@ -80,7 +87,7 @@ function App() {
 
   const keysPressed = useRef({ w: false, s: false, a: false, d: false });
   const mouseButtons = useRef({ left: false, middle: false });
-  const perfSettings = useRef({ targetFpsCap: 120, vsync: true, wireframe: false });
+  const perfSettings = useRef({ targetFpsCap: 120, vsync: true, wireframe: false, wireframeColor: [0.0, 0.0, 0.0, 1.0] });
 
   const syncInputState = () => {
     invoke('push_input_state', {
@@ -92,7 +99,8 @@ function App() {
       mouseMiddle: mouseButtons.current.middle,
       targetFpsCap: perfSettings.current.targetFpsCap,
       vsync: perfSettings.current.vsync,
-      wireframe: perfSettings.current.wireframe
+      wireframe: perfSettings.current.wireframe,
+      wireframeColor: perfSettings.current.wireframeColor
     }).catch(err => console.error("Failed to push input state:", err));
   };
 
@@ -111,6 +119,12 @@ function App() {
   const handleWireframeChange = (newWireframe) => {
     setWireframe(newWireframe);
     perfSettings.current.wireframe = newWireframe;
+    syncInputState();
+  };
+
+  const handleWireframeColorChange = (newColor) => {
+    setWireframeColor(newColor);
+    perfSettings.current.wireframeColor = hexToRgba(newColor, 1.0);
     syncInputState();
   };
 
@@ -244,6 +258,8 @@ function App() {
           onVsyncChange={handleVsyncChange}
           wireframe={wireframe}
           onWireframeChange={handleWireframeChange}
+          wireframeColor={wireframeColor}
+          onWireframeColorChange={handleWireframeColorChange}
         />
       )}
 

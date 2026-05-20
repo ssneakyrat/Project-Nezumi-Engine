@@ -7,6 +7,7 @@ struct Uniforms {
     light_color: vec4<f32>,
     ambient_color: vec4<f32>,
     is_unlit: vec4<u32>,
+    wireframe_color: vec4<f32>,
 };
 
 @group(0) @binding(0)
@@ -86,5 +87,10 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     
     let result = (uniforms.ambient_color.xyz + diffuse) * base_color;
     return vec4<f32>(result, 1.0);
+}
+
+@fragment
+fn fs_wireframe(in: VertexOutput) -> @location(0) vec4<f32> {
+    return uniforms.wireframe_color;
 }
 "#;

@@ -14,7 +14,9 @@ export default function InfoHUD({
   vsync = true, 
   onVsyncChange,
   wireframe = false,
-  onWireframeChange
+  onWireframeChange,
+  wireframeColor = "#000000",
+  onWireframeColorChange
 }) {
   const { engineFps, engineLatency, resolution, cameraPos } = useEngineMetrics();
 
@@ -63,6 +65,20 @@ export default function InfoHUD({
           title={wireframe ? "Wireframe Overlay Enabled" : "Wireframe Overlay Disabled"}
         />
       </MetricRow>
+
+      {wireframe && (
+        <MetricRow label="Wireframe Color">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <input 
+              type="color" 
+              className="property-color-picker" 
+              value={wireframeColor} 
+              onChange={(e) => onWireframeColorChange(e.target.value)} 
+            />
+            <span style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: '#cbd5e1' }}>{wireframeColor}</span>
+          </div>
+        </MetricRow>
+      )}
 
       <MetricRow label="Target FPS Limit" direction="column">
         <ButtonGroup

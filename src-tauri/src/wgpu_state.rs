@@ -294,7 +294,7 @@ impl WgpuState {
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
-                entry_point: "fs_main",
+                entry_point: "fs_wireframe",
                 targets: &[Some(wgpu::ColorTargetState {
                     format: config.format,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
@@ -531,6 +531,7 @@ impl WgpuState {
         &mut self,
         camera: &Camera,
         world: &SceneWorld,
+        wireframe_color: [f32; 4],
     ) {
         let aspect = self.config.width as f32 / self.config.height as f32;
         let view_proj = camera.get_view_proj_matrix(aspect);
@@ -604,6 +605,7 @@ impl WgpuState {
                     light_color,
                     ambient_color,
                     is_unlit,
+                    wireframe_color,
                 };
                 self.queue.write_buffer(&mesh_inst.uniform_buffer, 0, bytemuck::cast_slice(&[uniforms]));
             }

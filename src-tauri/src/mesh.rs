@@ -62,6 +62,7 @@ pub struct Uniforms {
     pub light_color: [f32; 4],
     pub ambient_color: [f32; 4],
     pub is_unlit: [u32; 4],
+    pub wireframe_color: [f32; 4],
 }
 
 pub const CUBE_VERTICES: &[Vertex] = &[
@@ -202,6 +203,7 @@ impl MeshInstance {
             light_color: [1.0, 1.0, 1.0, 0.0],
             ambient_color: [0.2, 0.2, 0.2, 0.0],
             is_unlit: [0; 4],
+            wireframe_color: [0.0, 0.0, 0.0, 1.0],
         };
 
         let uniform_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {

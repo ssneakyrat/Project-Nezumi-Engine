@@ -12,6 +12,7 @@ pub struct EngineInputState {
     pub target_fps_cap: u32, // 0 means uncapped
     pub vsync: bool,
     pub wireframe: bool,
+    pub wireframe_color: [f32; 4],
 }
 
 impl Default for EngineInputState {
@@ -26,6 +27,7 @@ impl Default for EngineInputState {
             target_fps_cap: 120, // 120 FPS by default
             vsync: true, // VSync ON by default
             wireframe: false,
+            wireframe_color: [0.0, 0.0, 0.0, 1.0],
         }
     }
 }

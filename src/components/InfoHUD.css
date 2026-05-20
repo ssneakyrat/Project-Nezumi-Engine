@@ -386,3 +386,23 @@
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
   font-weight: 800;
 }
+
+.property-color-picker {
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  width: 32px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.property-color-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.property-color-picker::-webkit-color-swatch {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}

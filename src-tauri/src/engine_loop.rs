@@ -142,7 +142,7 @@ pub fn start_engine_thread(shared_state: Arc<Mutex<EngineSharedState>>, window: 
 
             {
                 let guard = shared_state.lock().unwrap();
-                wgpu_state.update_scene(&camera, &guard.world);
+                wgpu_state.update_scene(&camera, &guard.world, guard.input_state.wireframe_color);
             }
 
             wgpu_state.render_scene(input_state.wireframe);

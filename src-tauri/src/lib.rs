@@ -38,6 +38,7 @@ fn push_input_state(
     target_fps_cap: u32,
     vsync: bool,
     wireframe: bool,
+    wireframe_color: [f32; 4],
     state: tauri::State<'_, Arc<Mutex<EngineSharedState>>>,
 ) -> Result<(), String> {
     let mut guard = state.lock().unwrap();
@@ -51,6 +52,7 @@ fn push_input_state(
         target_fps_cap,
         vsync,
         wireframe,
+        wireframe_color,
     };
     Ok(())
 }
