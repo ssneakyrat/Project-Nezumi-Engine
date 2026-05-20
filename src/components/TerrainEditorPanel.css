@@ -546,3 +546,43 @@
   border-color: rgba(139, 92, 246, 0.45);
   transform: translateY(-0.5px);
 }
+
+.empty-layers-message {
+  padding: 1.5rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px dashed rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  font-style: italic;
+}
+
+.btn-add-layer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: 8px;
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(139, 92, 246, 0.08);
+  border: 1px dashed rgba(139, 92, 246, 0.3);
+  color: #c084fc;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.btn-add-layer:hover {
+  background: rgba(139, 92, 246, 0.15);
+  border-color: #a855f7;
+  color: #e9d5ff;
+  transform: translateY(-1px);
+}
+
+.btn-add-layer:active {
+  transform: translateY(0);
+}

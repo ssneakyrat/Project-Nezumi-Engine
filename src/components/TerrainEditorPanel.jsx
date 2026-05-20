@@ -7,14 +7,7 @@ import SectionHeader from './ui/SectionHeader';
 import MetricRow from './ui/MetricRow';
 import './TerrainEditorPanel.css';
 
-const SLOT_LABELS = [
-  "Layer 1: Deep Water",
-  "Layer 2: Shallow Water",
-  "Layer 3: Dirt",
-  "Layer 4: Grass",
-  "Layer 5: Rock",
-  "Layer 6: Snow"
-];
+// SLOT_LABELS removed for dynamic custom layers
 
 function TextureThumbnail({ path }) {
   const [src, setSrc] = useState(null);
@@ -72,7 +65,6 @@ export default function TerrainEditorPanel({ isOpen, onToggle }) {
   // Find terrain entity
   const terrainEntity = Object.values(entities).find(e => e.mesh_renderer?.mesh_type === 'Terrain');
   const currentLayers = terrainEntity?.terrain_layers?.layers || [];
-  const layers = Array.from({ length: 6 }, (_, i) => currentLayers[i] || '');
 
   const showNotification = (msg, type = 'info') => {
     setNotification({ message: msg, type });
@@ -132,30 +124,19 @@ export default function TerrainEditorPanel({ isOpen, onToggle }) {
 
   const handleAssignTexture = (index, texturePath) => {
     if (!terrainEntity) return;
-    const newLayers = [...layers];
+    const newLayers = [...currentLayers];
     newLayers[index] = texturePath;
-    
-    // Prune trailing empty layers
-    while (newLayers.length > 0 && newLayers[newLayers.length - 1] === '') {
-      newLayers.pop();
-    }
 
     updateComponent(terrainEntity.id, 'terrain_layers', { layers: newLayers });
-    showNotification(`Assigned ${texturePath.replace("terrain/", "")} to ${SLOT_LABELS[index].split(":")[1]}`, 'success');
+    showNotification(`Assigned ${texturePath.replace("terrain/", "")} to Layer ${index + 1}`, 'success');
   };
 
-  const handleClearTexture = (index) => {
+  const handleRemoveLayer = (index) => {
     if (!terrainEntity) return;
-    const newLayers = [...layers];
-    newLayers[index] = '';
-
-    // Prune trailing empty layers
-    while (newLayers.length > 0 && newLayers[newLayers.length - 1] === '') {
-      newLayers.pop();
-    }
+    const newLayers = currentLayers.filter((_, i) => i !== index);
 
     updateComponent(terrainEntity.id, 'terrain_layers', { layers: newLayers });
-    showNotification(`Cleared ${SLOT_LABELS[index].split(":")[1]} to White Procedural`, 'info');
+    showNotification(`Removed Layer ${index + 1}`, 'info');
   };
 
   // Filter textures in modal
@@ -267,59 +248,57 @@ export default function TerrainEditorPanel({ isOpen, onToggle }) {
 
           <SectionHeader title="Terrain Texture Layers" />
           <div className="terrain-layers-list">
-            {layers.map((layerPath, i) => {
-              const isAssigned = !!layerPath;
-              return (
-                <div key={i} className={`layer-slot-card ${isAssigned ? 'assigned' : 'empty'}`}>
+            {currentLayers.length === 0 ? (
+              <div className="empty-layers-message">
+                No active texture layers. Using default terrain color.
+              </div>
+            ) : (
+              currentLayers.map((layerPath, i) => (
+                <div key={i} className="layer-slot-card assigned">
                   <div className="layer-slot-header">
-                    <span className="layer-label">{SLOT_LABELS[i]}</span>
+                    <span className="layer-label">Layer {i + 1}</span>
                   </div>
                   <div className="layer-slot-body">
                     <div className="layer-thumbnail-wrapper" onClick={() => setActiveSelectIndex(i)} style={{ cursor: 'pointer' }} title="Change texture">
                       <TextureThumbnail path={layerPath} />
                     </div>
                     <div className="layer-details">
-                      {isAssigned ? (
-                        <>
-                          <span className="layer-path" title={layerPath}>
-                            {layerPath.replace("terrain/", "")}
-                          </span>
-                          <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.2rem' }}>
-                            <button
-                              type="button"
-                              className="btn-browse-texture"
-                              onClick={() => setActiveSelectIndex(i)}
-                              title="Choose a different texture"
-                            >
-                              🔄 Change
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-clear-layer"
-                              onClick={() => handleClearTexture(i)}
-                              title="Remove texture and reset to white procedural"
-                            >
-                              🗑️ Clear
-                            </button>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <span className="layer-path empty">1x1 Procedural (White)</span>
-                          <button
-                            type="button"
-                            className="btn-browse-texture"
-                            onClick={() => setActiveSelectIndex(i)}
-                          >
-                            ➕ Browse Texture...
-                          </button>
-                        </>
-                      )}
+                      <span className="layer-path" title={layerPath}>
+                        {layerPath.replace("terrain/", "")}
+                      </span>
+                      <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.2rem' }}>
+                        <button
+                          type="button"
+                          className="btn-browse-texture"
+                          onClick={() => setActiveSelectIndex(i)}
+                          title="Choose a different texture"
+                        >
+                          🔄 Change
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-clear-layer"
+                          onClick={() => handleRemoveLayer(i)}
+                          title="Remove texture layer"
+                        >
+                          🗑️ Remove
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              );
-            })}
+              ))
+            )}
+
+            {currentLayers.length < 6 && (
+              <button
+                type="button"
+                className="btn-add-layer"
+                onClick={() => setActiveSelectIndex(currentLayers.length)}
+              >
+                ➕ Add Texture Layer
+              </button>
+            )}
           </div>
         </div>
       </EnginePanel>
@@ -329,7 +308,7 @@ export default function TerrainEditorPanel({ isOpen, onToggle }) {
         <div className="asset-picker-modal-overlay" onClick={() => { setActiveSelectIndex(null); setSearchQuery(''); }}>
           <div className="asset-picker-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="picker-modal-header">
-              <h3>Select Texture for {SLOT_LABELS[activeSelectIndex].split(":")[1]}</h3>
+              <h3>Select Texture for Layer {activeSelectIndex + 1}</h3>
               <button type="button" className="picker-modal-close" onClick={() => { setActiveSelectIndex(null); setSearchQuery(''); }}>×</button>
             </div>
             

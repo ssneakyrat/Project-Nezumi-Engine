@@ -576,6 +576,19 @@ impl WgpuState {
         }
         self.mesh_instances.retain(|id, _| world.entities.contains_key(id));
 
+        // Check if terrain has any active layers
+        let mut has_terrain_layers = false;
+        for entity in world.entities.values() {
+            if let Some(mr) = &entity.mesh_renderer {
+                if mr.mesh_type == MeshType::Terrain {
+                    if let Some(tl) = &entity.terrain_layers {
+                        has_terrain_layers = !tl.layers.iter().all(|l| l.trim().is_empty());
+                    }
+                    break;
+                }
+            }
+        }
+
         // 3. Update Uniform Buffers
         for (id, entity) in &world.entities {
             if let Some(mesh_inst) = self.mesh_instances.get(id) {
@@ -589,9 +602,10 @@ impl WgpuState {
                     * glam::Mat4::from_scale(glam::Vec3::from_array(tf.scale));
                 let mvp = view_proj * model;
 
+                let is_terrain = entity.mesh_renderer.as_ref().map_or(false, |mr| mr.mesh_type == MeshType::Terrain);
                 let is_unlit = if mat.is_unlit {
                     [1, 0, 0, 0]
-                } else if mat.texture_splatting {
+                } else if mat.texture_splatting && (!is_terrain || has_terrain_layers) {
                     [0, 1, 0, 0]
                 } else {
                     [0; 4]
